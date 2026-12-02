@@ -24,6 +24,8 @@ triggers:
 
 If this table and config disagree, config wins — and patch this file.
 
+**Profile workers are isolated HERMES_HOMEs, not overlays.** A `delegate_task` child inherits the orchestrator's tools, but a profile-based worker (`HERMES_HOME=~/.hermes/profiles/<p>`) reads that profile's own `model`, `mcp_servers`, `skills.external_dirs` and `.env`. It does NOT inherit the root MCP roster: a profile with no `mcp_servers` block has zero MCP tools while the root looks fully wired. Before briefing a specialist, check `HERMES_HOME=<profile> hermes mcp list`, keep its role subset in its own config, and copy any `${KEY}` referenced by a server URL into that profile's `.env`. MCP tools are deferred in profile sessions, so the child must call `tool_search` before `mcp__<server>__<tool>` is callable; without it the child reports a false `MCP_MISSING` even when the server is wired.
+
 ## When to Delegate vs Go Direct
 
 **Delegate:** features, refactors, multi-file edits, builds, anything touching `~/Documents/Projects/` product code, parallelizable independent work (batch `delegate_task(tasks=[...])` — one entry per agent, agents don't share files). For this user, fan-out is the DEFAULT for substantial work — cost/time efficiency is an explicit standing request, reaffirmed more than once, so make the delegation call at task start and parallelize with disjoint file ownership instead of editing serially by hand; never wait for the user to remind you. Use `parallel-implementation-contracts` when the files are interdependent.
@@ -123,6 +125,23 @@ A brief that EXTENDS the active work (adds a QA loop, a polish pass, or extra sc
 A child killed mid-task by a provider-wide error (billing, rate limit) often leaves useful partial artifacts (scripts, drafts, half-built files). Do not restart from scratch: read the partial output, and brief the replacement child to continue from those exact paths ("read X first; rewrite only where it violates the spec"), keeping the same write-ownership manifest. Re-dispatch only after the provider is demonstrably live again — probe the provider DIRECTLY with a one-token completion (a child's failure text is not proof the provider is down), not just with a succeeding parent turn. Billing exhaustion follows the ACCOUNT, not the model: a retry pinned to a fallback model fails with the identical 402, so when the direct probe confirms billing, go hands-on immediately instead of re-dispatching. When the user supplies a replacement key mid-mission, the delegation path can be revived instead: probe the delegate model through the NEW key first (one-token completion), register it as an ADDITIVE provider entry in `config.yaml` `providers` (never overwrite the dead entry — the old key may be revived or belong to a different account), and pin each dispatch with `delegate_task(model=…, provider=…)` to the new entry. Land one real dispatch before batching the rest of the fan-out. Repeated 402/rate-limit dispatch failures are one provider outage, not bad briefs; re-spawning into it just burns the queue. Surface the wallet/entitlement state to the user as the fix, and note in the final report which workstreams ran hands-on. Outages can clear MID-SESSION (top-ups, provider recovery), so do not write delegation off for the whole session: one cheap retry at the next phase boundary is both the probe and the recovery — if it lands, resume delegating; if it fails again, stay hands-on and retry at the following boundary. Entitlement is per-model and can drain MID-MISSION: one fan-out batch can exhaust a single model's quota, so later dispatches through the same working key 402 while direct probes of other models still return 200. Re-probe the model the dispatcher will actually route to before EACH new wave, not once per session — and when a failure notice names a model different from your `model:` pin, the pin is advisory; treat the routed model as the real dependency (pin through the provider entry's `default_model` or go hands-on) instead of re-pinning the same way.
 
 After 2-3 dispatch attempts at the SAME unit that end in non-completion (quota kills, interruptions, no-answer errors, whatever the cause), stop re-dispatching it and finish hands-on from the partial output — delegation only pays when children complete, and at that failure rate direct execution of the remainder is strictly faster. Validate whatever the dead children left before building on it (syntax-parse touched files; see `patch-hygiene` rule on edits you did not make), and shrink the remaining scope to just the unfinished gap.
+
+## Capability Gap: Provision the Child, Do Not Route Around It
+
+A delegated task that fails because the profile lacks a capability (MCP server/tool, credential, skill,
+toolset) is a **provisioning** failure, not a reason to reassign, absorb, or shrink the work. Grow the
+profile, then re-run the same brief.
+
+1. **Prove it** in that profile: `HERMES_HOME=~/.hermes/profiles/<p> hermes mcp list`, then a marker task.
+   MCP tools are deferred, so the marker must `tool_search` first or it falsely reports MCP_MISSING.
+2. **Add only that server** to the profile's own `config.yaml` (`mcp_servers`) or via
+   `HERMES_HOME=<profile> hermes mcp add`. Profiles are separate HERMES_HOMEs: nothing is inherited.
+3. **Copy only the referenced keys** into the profile `.env` (`${VAR}` and the definition's `env` block).
+4. **Copy the missing skill directory** into the profile's `skills/` tree, keeping its category path.
+5. **Verify and re-dispatch the original brief unchanged.** Record profile, capability, reason, residual limit.
+
+Never widen to the whole MCP catalog for one task, never enable a server with dead auth, and never grant
+delete/deploy/payment surfaces to unblock a deliverable.
 
 ## No-Progress Recovery
 

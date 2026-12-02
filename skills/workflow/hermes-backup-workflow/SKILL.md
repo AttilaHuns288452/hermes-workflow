@@ -44,13 +44,16 @@ AppData/Local/hermes/          ← REAL Hermes home (NOT ~/.hermes which is stal
 └── skills/, plugins/, tools/...
 ```
 
-### MCP Server Sharing (FIXED in this session)
+### MCP Server Sharing (profile HOMEs)
 
-All 3 profile configs (`channel`, `finance`, `codingprofile`) had their OWN
-`mcp_servers:` sections that overrode the root config. **FIXED by removing**
-`mcp_servers:` from all profile configs. They now inherit the full 8-server set:
-codegraph, graphify, llmquant-data, obsidian-kg, agentmemory, vscode, composio,
-open-design.
+Profiles do **not** inherit the root MCP roster. A profile with no `mcp_servers:` block has
+ZERO MCP tools: `HERMES_HOME=~/.hermes/profiles/<p> hermes mcp list` prints `No MCP servers
+configured` while the root looks fully wired. The earlier Windows note that removing
+`mcp_servers:` made profiles inherit was wrong for the profile-HOME layout. Give each profile
+its own role subset in its own `config.yaml`, and copy every `${KEY}` its server URLs or env
+blocks reference into that profile's `.env` (firecrawl's URL expands `${FIRECRAWL_API_KEY}`
+from the profile env). Verify from a profile session: call `tool_search` first, then a real
+MCP tool, because deferred MCP tools otherwise read as `MCP_MISSING`.
 
 ### Credential Sync (FIXED in this session)
 
@@ -105,8 +108,15 @@ config.yaml, state.db, profiles, skills, memories or cron are missing from the a
 `mcp-tokens/`, `gateway/`, `gateway-connections.json` and the LightRAG graph + KV stores
 (vectors excluded) are in BACKUP_ITEMS; the hot SQLite DBs use `sqlite3.Connection.backup`.
 `restore-hermes-backup.py` now lives in `~/.hermes/scripts/` and works against the crypt
-remote (rclone decrypts on read). The crypt key is NOT in the archive — that would be
-circular; keep `backup.key` offline.
+remote (rclone decrypts on read). The crypt key is not inside the archive (circular); it is
+escrowed to `sabiniano_gdrive:Hermes Backup Keys` together with `rclone.conf` after every
+verified upload. That folder is outside the crypt, so Drive access implies decrypt access:
+2FA on the Google account is the control, as the folder's own README says.
+
+**Manual verification can exceed a code-execution cell.** A full archive is >1.2 GB; on a slow
+uplink an upload takes 10+ minutes, longer than a 300s `execute_code` cell. Run the script or
+an `rclone copyto` as a background terminal job with notify, then verify the remote object
+size against the local archive. Never judge success from a partial `lsjson` during upload.
 
 **Drive trash trap (root cause of `storageQuotaExceeded` loops):** `rclone deletefile`
 on Google Drive moves the file to TRASH and trashed files still count against quota.
@@ -186,7 +196,8 @@ The backup ZIP includes:
 | state.db | ✅ | YES — all session history (426+ MB) |
 | rclone.conf | ✅ | YES — Google Drive access for restore |
 | external-skills repo | ✅ | YES — superpowers skills |
-| sessions/, hooks/, cron/ | ✅ | |
+| hooks/, cron/ | ✅ | |
+| sessions/ | ❌ | 711 MB raw files; state.db already carries the conversation history |
 | pairing/, shared/, tools/ | ✅ | |
 | kanban.db, channel_directory.json | ✅ | |
 | gateway_state.json, SOUL.md | ✅ | |

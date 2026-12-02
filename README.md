@@ -239,8 +239,10 @@ The live install backs itself up daily at 02:00 to an encrypted rclone remote.
 - **Restore:** `python3 scripts/restore-hermes-backup.py --list`, then run it with no arguments
   for the newest backup, or `--backup <name>`. It downloads through the crypt remote (rclone
   decrypts on read), verifies the ZIP and required members, and extracts into `~/.hermes`.
-- **Key escrow:** the remote is unreadable without the crypt password. Keep `~/.hermes/backup.key`
-  and `rclone.conf` somewhere offline. An archive cannot escrow the key that decrypts it.
+- **Key escrow:** the crypt credentials (`backup.key` + `rclone.conf`) are copied to the
+  plaintext `Hermes Backup Keys` folder on the same Drive after every verified upload, so a dead
+  machine can still restore. That folder sits outside the crypt: anyone with Drive access can
+  decrypt every backup, so the account must have 2FA. Recovery steps are in its `README.txt`.
 
 Both scripts are stdlib-only and safe to run by hand.
 

@@ -21,12 +21,15 @@ KEEP = 1
 # (retention prunes BEFORE upload) and the 15 GiB Drive quota can't hold 3x ~900 MB alongside
 # user content. Bump back if quota frees up (Drive trash verified empty 2026-10-09).
 
+BACKUP_KEY_PATH = REAL_HERMES_HOME / "backup.key"
+
+
 def _load_backup_key() -> str:
     env = os.environ.get("BACKUP_ENCRYPTION_KEY", "").strip()
     if env:
         return env
     try:
-        return (REAL_HERMES_HOME / "backup.key").read_text().strip()
+        return BACKUP_KEY_PATH.read_text().strip()
     except OSError:
         return ""
 
@@ -386,6 +389,27 @@ def main():
             f"Remote backup size mismatch for {backup_name}.enc: "
             f"expected {expected}, got {remote_size}")
     log(f"  Uploaded encrypted and size-verified: {backup_name}.enc")
+
+    # Step 7b: escrow the crypt credentials beside the backups. Without these the
+    # encrypted archive is unreadable if this machine dies. They live in the PLAINTEXT
+    # remote (outside the crypt), so anyone with Drive access can decrypt — that is the
+    # tradeoff the owner chose to make recovery possible without a second device.
+    log("--- Escrowing crypt credentials ---")
+    escrow_remote = "sabiniano_gdrive:Hermes Backup Keys"
+    escrow_failures = []
+    for local_path, escrow_name in ((BACKUP_KEY_PATH, "backup.key"), (RCLONE_CONFIG, "rclone.conf")):
+        if not local_path.exists():
+            escrow_failures.append(escrow_name + " (missing)")
+            continue
+        proc = run(["rclone", "copyto", "--ignore-checksum", str(local_path),
+                    f"{escrow_remote}/{escrow_name}"], check=False, timeout=300)
+        if proc.returncode == 0:
+            log(f"  + escrowed {escrow_name}")
+        else:
+            escrow_failures.append(escrow_name)
+            log(f"  ! escrow failed for {escrow_name}: {proc.stderr.strip()[:200]}")
+    if escrow_failures:
+        raise RuntimeError("Key escrow failed (recovery incomplete): " + ", ".join(escrow_failures))
 
     # Step 7: Cleanup (retention runs only now that the new archive is verified)
     log("--- Cleanup ---")

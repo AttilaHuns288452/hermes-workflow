@@ -118,13 +118,33 @@ curl -s -X POST -H 'X-API-Key: lr_local_hermes_9621' -H 'Content-Type: applicati
   looks like progress while the count barely moves. Wait for
   `/health` → `pipeline_busy: false` before each round, delete **3 ids per round**,
   sleep ~30s, and re-scan for remaining ids rather than assuming the batch landed.
-- **Chat-model choice matters for extraction.** DeepSeek routes are PAYG-only
-  (403) on xKiro; the plan-covered Mistral models work until the **daily
-  free-model token quota** is spent, after which every xKiro free model answers
-  429 `You've reached today's free-model token quota`. Switch the LLM block in
-  `.env` to CommandCode `deepseek/deepseek-v4.1-flash` (host
-  `https://api.commandcode.ai/provider/v1`) and restart — it emits clean JSON and
-  is not on that quota.
+- **The LLM binding must match the live provider, and the relay may need a header.**
+  Extraction uses whatever `.env` names (`LLM_BINDING_HOST`, `LLM_MODEL`,
+  `LLM_BINDING_API_KEY`); update all three and restart when the provider changes.
+  For the opencode-go relay (`https://opencode.ai/zen/go/v1`) every request needs
+  an `x-opencode-session` header, which the OpenAI client built in
+  `lightrag/llm/openai.py` does not send: add a small `OPENCODE_SESSION_HEADER`
+  env hook to its `default_headers` (session-less calls 400/502), then restart.
+  Death signature: `/query` returns HTTP 200 `No relevant context found` while
+  `server.log` shows the provider's 4xx (`insufficient credits`) — the server
+  masks provider failure as an empty result.
+- **`rglob("SKILL.md")` skips symlinked skills.** Skills linked in from
+  `~/.claude/skills` resolve in the catalog but never reach LightRAG, so the graph
+  silently indexes fewer docs than the live tree (562 of 574 measured). Collect
+  with `os.walk(root, followlinks=True)` and prune `.archive`/`node_modules`/`.git`
+  via `dirnames`; then assert the indexed document count equals the live count.
+- **Rerank defaults on with no model configured.** Every query logs `Rerank is
+  enabled but no rerank model is configured` and silently skips it, which masks
+  real warnings. Send `enable_rerank: false` in the client's `/query` payload (or
+  configure a rerank model).
+- **The BM25 companion index has two independent failure modes.** In
+  `lightrag_build_index.py`, the hand-rolled frontmatter parser must stop
+  collecting description continuation lines at the first non-indented YAML key:
+  appending every indented line glues `hermes:`/`commands:`/`metadata:` into the
+  indexed description (hundreds of docs). And because `lightrag_find.load_index()`
+  keys documents by name, mirror copies silently overwrite local ones: dedupe at
+  build time with local roots scanned first, then assert
+  `N == len(docs) == len(unique names)`.
 - **A quota wall mid-run leaves documents `failed`.** Fix with
   `POST /documents/reprocess_failed` (one retry per failed doc per request), or
   `python3 ~/.hermes/scripts/lightrag_retry_failed.py`, which re-derives each
@@ -139,9 +159,10 @@ curl -s -X POST -H 'X-API-Key: lr_local_hermes_9621' -H 'Content-Type: applicati
 
 ## Cost
 
-Extraction is the only spend. xKiro plan coverage is free but quota-capped per
-model tier; CommandCode DeepSeek is cheap and uncapped for this volume.
-Embeddings are local via Ollama (nomic-embed-text, CPU).
+Extraction is the only spend, and it runs on whatever LLM binding `.env` names.
+Embeddings are local via Ollama (nomic-embed-text, CPU). A dead provider turns
+extraction into `failed` documents — fix the binding and reprocess before
+rebuilding the corpus.
 
 ## Corpus coverage
 
