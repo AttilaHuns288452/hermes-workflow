@@ -10,7 +10,7 @@ HERMES_HOME = Path(os.environ.get(
     "HERMES_HOME",
     str(Path.home().parent / Path.home().name / "AppData/Local/hermes" if os.name == "nt" else Path.home() / ".hermes")
 ))
-_ENV_ASSIGNMENT = re.compile(r"^\s*([A-Za-z_][A-Za-z0-9_]*)=")
+_ENV_ASSIGNMENT = re.compile(r"^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)=")
 _ENV_REFERENCE = re.compile(r"\$\{([A-Z][A-Z0-9_]*)\}")
 _ENV_KEY_FIELD = re.compile(r"\b(?:key_env|env_var):\s*([A-Z][A-Z0-9_]*)\b")
 
@@ -37,12 +37,38 @@ def _env_lines(path: Path) -> list[str]:
     return path.read_text(encoding="utf-8", errors="replace").splitlines(keepends=True)
 
 
+def _env_records(lines: list[str]) -> dict[str, str]:
+    records = {}
+    current = None
+    quote = None
+    for line in lines:
+        name = _env_name(line)
+        if name:
+            current = name
+            records[name] = line
+            value = line.split("=", 1)[1]
+            for marker in ('"', "'"):
+                if value.count(marker) % 2:
+                    quote = marker
+                    break
+            else:
+                quote = None
+        elif current and quote:
+            records[current] += line
+            if line.count(quote) % 2:
+                quote = None
+        else:
+            current = None
+    return records
+
+
 def _merge_profile_env(root_lines: list[str], profile_file: Path, needed: set[str]) -> list[str]:
     profile_lines = _env_lines(profile_file)
-    root_names = {name for line in root_lines if (name := _env_name(line))}
-    local_lines = [line for line in profile_lines if _env_name(line) not in root_names]
-    selected_root_lines = [line for line in root_lines if _env_name(line) in needed]
-    return local_lines + selected_root_lines
+    root_records = _env_records(root_lines)
+    profile_records = _env_records(profile_lines)
+    # Profile values win. Append only missing route-required root variables.
+    selected = [root_records[name] for name in needed if name in root_records and name not in profile_records]
+    return profile_lines + selected
 
 
 def sync_credentials(*, dry_run: bool = False) -> bool:
@@ -69,8 +95,9 @@ def sync_credentials(*, dry_run: bool = False) -> bool:
         if dry_run:
             continue
         try:
-            target.write_text("".join(merged), encoding="utf-8")
+            target.touch(mode=0o600, exist_ok=True)
             target.chmod(0o600)
+            target.write_text("".join(merged), encoding="utf-8")
         except (PermissionError, OSError) as exc:
             log(f"  ✗ {profile_dir.name}/.env ({exc})")
             errors += 1
@@ -101,7 +128,8 @@ def main():
     print("=" * 60)
     log(f"Hermes home: {HERMES_HOME}")
     log("--- Route-scoped .env sync ---")
-    sync_credentials(dry_run=args.dry_run)
+    if not sync_credentials(dry_run=args.dry_run):
+        raise SystemExit(1)
     log("--- Profile MCP roster check ---")
     check_profile_mcp_rosters()
     log("auth.json is profile-local and is not copied by this script.")

@@ -107,7 +107,7 @@ domain-specific systems. Many are in the `root` category.
 
 ---
 
-## Category: llmquant (17 skills)
+## Category: llmquant (18 skills)
 
 Quantitative finance skill suite covering the full LLMQuant domain — from
 data acquisition to portfolio management and strategy backtesting.
@@ -718,7 +718,7 @@ Advanced development workflow skills from the OpenCode ecosystem.
 
 ---
 
-## Category: software-development (17 skills)
+## Category: software-development (16 skills)
 
 Agent harness integration, code graph, debugging, setup, planning, testing.
 

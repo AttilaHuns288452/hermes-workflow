@@ -36,7 +36,7 @@ Three scripts handle the full lifecycle:
 │   ├── run-hermes-backup.py
 │   ├── restore-hermes-backup.py
 │   └── sync-hermes-credentials.py
-├── profiles/                  ← isolated profile homes with role-scoped MCP/skills
+├── profiles/                  ← all active profile homes with role-scoped MCP/skills
 └── skills/, plugins/, tools/...
 ```
 
@@ -51,12 +51,12 @@ blocks reference into that profile's `.env` (firecrawl's URL expands `${FIRECRAW
 from the profile env). Verify from a profile session: call `tool_search` first, then a real
 MCP tool, because deferred MCP tools otherwise read as `MCP_MISSING`.
 
-### Credential Sync (FIXED in this session)
+### Credential Sync (route-scoped, not a full copy)
 
-Root `.env` remains the canonical source for route-scoped variables.
-`sync-hermes-credentials.py` copies only variables referenced by each profile's model/MCP config,
-preserves profile-local settings, and does not copy `auth.json`.
-Profile `.env` files are owner-only; verify variable names after changing providers.
+Root `.env` is the canonical source, but a profile is a separate HERMES_HOME and must NOT receive
+it wholesale. `sync-hermes-credentials.py` derives the variables each profile's model/MCP config
+references, preserves profile-local settings, writes `.env` as `0600`, and never copies `auth.json`.
+Run `--dry-run` first after provider changes and back up profile `.env` files before rewriting them.
 
 ---
 
@@ -185,12 +185,12 @@ The backup ZIP includes:
 | config.yaml | ✅ | YES — MCP servers, providers, model config |
 | .env | ✅ | YES — all API keys |
 | auth.json | ✅ | YES — OAuth tokens for Gmail, rclone, etc. |
-| profiles/ (all) | ✅ | YES — channel, finance, codingprofile, learning |
+| profiles/ (all) | ✅ | YES — every active profile home |
 | skills/ | ✅ | YES — all skills, decide, references |
 | memories/ | ✅ | YES — MEMORY.md, USER.md |
 | scripts/ | ✅ | YES — backup/restore/sync scripts |
 | plugins/ | ✅ | YES |
-| state.db | ✅ | YES — all session history (426+ MB) |
+| state.db | ✅ | YES — all session history |
 | rclone.conf | ✅ | YES — Google Drive access for restore |
 | external-skills repo | ✅ | YES — superpowers skills |
 | hooks/, cron/ | ✅ | |
@@ -207,7 +207,7 @@ The backup ZIP includes:
 
 ```bash
 # Cron job runs from workdir:
-#   C:\\Users\\Attila\\AppData\\Local\\hermes
+#   <HERMES_HOME>
 # It executes:
 python scripts/run-hermes-backup.py
 ```
@@ -216,8 +216,8 @@ python scripts/run-hermes-backup.py
 
 The script:
 1. Lists existing backups on Google Drive (`YOUR_RCLONE_REMOTE:Hermes Backup`)
-2. Creates a ZIP directly from source (no staging copy)
-3. Uses `ZIP_STORED` (no compression) for maximum speed
+2. Stages selected files under `tmp/backup-account`
+3. Creates a compressed ZIP from the staging copy
 4. Uploads to Google Drive
 5. Only after the upload size-verifies, deletes older backups with `--drive-use-trash=false` (keeps one previous + the new archive). Before uploading, the archive must pass `testzip` and a required-member coverage gate.
 
@@ -242,9 +242,10 @@ python /path/to/sync-hermes-credentials.py
 The restore script:
 1. Lists backups from Google Drive
 2. Downloads the latest (or specified) ZIP
-3. Extracts everything to the requested `--hermes-home` (default `~/.hermes/`)
-4. Validates the archive before extraction; configure rclone separately on a new machine
-5. Rebuilds external skill indexes after the restored files are available
+3. Extracts everything to the requested `--hermes-home` (default `~/.hermes/`); use `--force` when
+   merging into an existing Hermes home
+4. Validates the archive before extraction; use `--force` when merging into an existing home
+5. Rebuilds the install-wide BM25/LightRAG skill indexes after the restored files are available
 
 ### D. Cross-Profile Credential Sync
 

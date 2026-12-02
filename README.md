@@ -129,7 +129,7 @@ All imported specialist skills were adapted for Hermes, corrected against upstre
 
 ## 📦 Skill Catalog
 
-Browse all 1,616 repository skills in [`SKILLS_CATALOG.md`](SKILLS_CATALOG.md) or the [live site](https://attilahuns288452.github.io/hermes-workflow/).
+The repository contains 1,616 skills. Use [`SKILLS_CATALOG.md`](SKILLS_CATALOG.md) for the maintained catalog and the [live site](https://attilahuns288452.github.io/hermes-workflow/) for the curated visual showcase; neither replaces the repository tree.
 
 | Area | Examples |
 |------|----------|
