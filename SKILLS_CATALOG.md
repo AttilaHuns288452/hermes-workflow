@@ -1,6 +1,6 @@
 # 🧠 Skill Catalog — Hermes Workflow Repository
 
-**1,608 repository skills · profile-aware routing**
+**1,616 repository skills · profile-aware routing**
 
 Every skill below lives in this repository. The active Hermes profile may expose only a configured subset through its skill directories, so this catalog is an inventory, not a guarantee that every skill is loaded or available.
 
