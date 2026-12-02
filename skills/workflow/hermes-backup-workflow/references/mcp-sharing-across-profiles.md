@@ -1,82 +1,92 @@
-# MCP Server Sharing Across Hermes Profiles
+# MCP Configuration Across Hermes Profiles
 
-## Problem
+## Current rule
 
-Each Hermes profile can have its own `mcp_servers:` section in its config.
-When a profile defines `mcp_servers:`, it **overrides** the root config —
-the profile only gets the servers listed in its own config, not the root set.
+Each Hermes profile is its own `HERMES_HOME`. Profile configs do **not** inherit the
+root `mcp_servers:` roster. A profile with no MCP block has no MCP tools. This is
+intentional: role-scoped rosters keep tool schemas, credentials, and failure domains
+small.
 
-This caused `channel`, `finance`, and `codingprofile` to only have 3 MCP servers
-each (composio, open-design, opendesign), missing codegraph, graphify,
-llmquant-data, obsidian-kg, agentmemory, and vscode.
-
-## Solution
-
-**Remove `mcp_servers:` from all profile configs.** Profiles that have no
-`mcp_servers:` key automatically inherit the full set from the root config
-at `AppData\Local\hermes\config.yaml`.
-
-### Before (broken — 3 profiles, 3 servers each)
-
-```yaml
-# in profiles/finance/config.yaml
-mcp_servers:
-  composio: ...
-  open-design: ...
-  opendesign: ...
-# ↳ profiles/finance MISSES codegraph, graphify, llmquant-data,
-#   obsidian-kg, agentmemory, vscode
-```
-
-### After (fixed — all profiles inherit root's 8 servers)
-
-```yaml
-# in profiles/finance/config.yaml
-# (no mcp_servers section at all)
-# ↳ inherits ALL 8 from root:
-#   codegraph, graphify, llmquant-data, obsidian-kg,
-#   agentmemory, vscode, composio, open-design
-```
-
-## Verification
+The root registry and the profile registries are separate surfaces:
 
 ```bash
-# Check root config has the full set:
-grep -A 50 "mcp_servers:" ~/AppData/Local/hermes/config.yaml | head -60
-
-# Confirm no profile config has its own mcp_servers:
-grep -l "mcp_servers:" ~/AppData/Local/hermes/profiles/*/config.yaml
-# Should return NOTHING — empty means all are clear
+hermes mcp list
+HERMES_HOME="$HOME/.hermes/profiles/qa" hermes mcp list
+HERMES_HOME="$HOME/.hermes/profiles/local" hermes mcp list
 ```
 
-## Why This Works
+The current profile policy is:
 
-Hermes merges config hierarchically:
-1. Root `config.yaml` is loaded first (at `AppData/Local/hermes/config.yaml`)
-2. Profile config is loaded as an overlay
-3. Keys present in the profile config **replace** the root's version
-4. Keys NOT present in the profile config are **inherited** from root
+| Profile | MCP roster |
+|---|---|
+| `channel` | `firecrawl` |
+| `codingprofile` | `codegraph`, `firecrawl` |
+| `designer` | `firecrawl`, `pagecast` |
+| `documents` | `firecrawl`, `pagecast` |
+| `engineering` | `codegraph`, `firecrawl`, `opensandbox` |
+| `finance` | `firecrawl`, `llmquant-data` |
+| `learning` | `firecrawl` |
+| `local` | none, offline by design |
+| `marketing` | `firecrawl`, `pagecast` |
+| `qa` | `codegraph`, `firecrawl`, `pagecast` |
+| `research` | `firecrawl`, `tinyfish` |
+| `sales` | `firecrawl` |
+| `trading` | `firecrawl`, `llmquant-data` |
 
-So removing `mcp_servers:` from the profile means the root's `mcp_servers:` shines through unchanged.
+Do not flatten these rosters into the root set. Add a server to a profile only when
+that role needs it and the profile has the required environment variables.
 
-## What Else Can Be Shared This Way
+## Credentials
 
-The same technique applies to any root-level section that profiles tend to
-duplicate:
+`sync-hermes-credentials.py` copies only root `.env` variables referenced by each
+profile's model/MCP configuration. It preserves profile-local settings and does not
+copy `auth.json`; profile auth remains profile-local. After changing a route or
+server, verify only the variable **names** and presence, never print credential values:
 
-| Config section | Shared? | Notes |
-|---------------|---------|-------|
-| `mcp_servers` | ✅ Fixed | Removed from all 3 profile configs |
-| `.env` + `auth.json` | ✅ Fixed | Root copies propagated to profiles via `sync-hermes-credentials.py` |
-| `skills/` | ✅ Inherited | Skills are read from root skills dir unless profile overrides |
-| `plugins/` | ✅ Inherited | Same inheritance |
-| `system_prompt` | ❌ Per-profile | Each profile has its own system prompt (intentional) |
-| `allowed_tools` | ❌ Per-profile | Each profile can restrict tools |
+```bash
+python3 - <<'PY'
+from pathlib import Path
+for p in sorted(Path.home().joinpath('.hermes/profiles').glob('*/.env')):
+    names = sorted(line.split('=', 1)[0] for line in p.read_text().splitlines()
+                   if '=' in line and line.strip() and not line.lstrip().startswith('#'))
+    print(p.parent.name, names)
+PY
+```
 
-## Affected Files
+## Deferred MCP tools
 
-| File | Before | After |
-|------|--------|-------|
-| `profiles/channel/config.yaml` | 8 servers (6,190 chars) | 0 servers (3,270 chars) |
-| `profiles/finance/config.yaml` | 3 servers (2,321 chars) | 0 servers (2,116 chars) |
-| `profiles/codingprofile/config.yaml` | 3 servers (2,321 chars) | 0 servers (2,146 chars) |
+MCP schemas are discovered lazily. In a profile session, use the normal sequence:
+
+1. Search for the MCP tool with `tool_search`.
+2. Call the returned tool with a safe, read-only operation.
+3. Verify the returned result, not just the registry entry.
+
+A registry row alone proves configuration, not tool execution. `hermes mcp test <name>`
+proves transport and tool discovery; a profile marker turn proves the profile can
+actually use its route.
+
+## Root versus profile checks
+
+The root registry is useful for integrations owned by the orchestrator. Profile checks
+are the acceptance test for specialists:
+
+```bash
+hermes mcp test codegraph
+HERMES_HOME="$HOME/.hermes/profiles/engineering" hermes mcp test codegraph
+HERMES_HOME="$HOME/.hermes/profiles/qa" hermes mcp test pagecast
+HERMES_HOME="$HOME/.hermes/profiles/local" hermes mcp list
+```
+
+Expected behavior:
+
+- enabled profile servers connect and expose tools;
+- `local` stays MCP-free;
+- disabled root servers are reported as disabled, not broken;
+- a profile missing a required server is a scoped capability gap, not a reason to
+  replicate the entire root registry.
+
+## Historical note
+
+Earlier versions of this document described Windows config inheritance and advised
+removing `mcp_servers:` from profiles. That was wrong for the current isolated-profile
+layout. Keep the old behavior only as historical context; do not apply it to Linux.

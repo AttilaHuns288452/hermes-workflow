@@ -15,7 +15,9 @@ hermes tools list                 # 'Plugin toolsets' block: enabled/disabled pe
 unreadable — never parse it. `hermes plugins doctor <dir>` needs a **directory path**, not a plugin
 name, and then it is the most informative single command: it prints per-stage `OK` lines for
 `runtime discovery, manifest parsing, import, and registration` plus a `WARN` when the manifest
-declares a hook the code never registered. `hermes plugins doctor <name>` (a bare name) and
+declares a hook the code never registered. Add `--ci` in any scripted or unattended pass: it makes
+the run non-interactive and exit-coded, so a loop over `plugins list --user --json` can record
+pass/fail per plugin instead of a human eyeballing prose. `hermes plugins doctor <name>` (a bare name) and
 `hermes plugins doctor .` only report "no plugin manifest", which is a usage miss, not absence.
 
 ## Failure modes, in the order they bite
@@ -37,6 +39,50 @@ declares a hook the code never registered. `hermes plugins doctor <name>` (a bar
 4. **Alternatives by design.** Bundled backends (image, video, web, platform adapters, dashboard auth)
    are a registry; only the one named by config runs. They cost nothing while idle. Disabling them
    removes options from the model/provider pickers.
+5. **Enabled but registered nothing (false-enabled).** The plugin is in `plugins.enabled`, appears as
+   `enabled` in `hermes plugins list --json`, and the toolset reads enabled — yet it contributes no
+   tools and no hooks. `plugins doctor <dir>` still reports import OK, with a `WARN` that the manifest
+   declares hooks the registration never added; that WARN is the whole diagnosis when the declared
+   hooks are the plugin's entire surface. Cause is almost always manifest hook names this build does
+   not run (`SessionStart`-style names). Enabled is a config fact, registration is a runtime fact;
+   only the second one is capability. Disable such a plugin rather than leaving a phantom on the
+   roster, and re-prove the status the plugin was supposed to influence (for a memory provider:
+   `hermes memory status` must still say `built-in only`).
+
+## Prove each enabled plugin in one pass
+
+Loop the user-installed roster (`hermes plugins list --user --json`) and record four facts per plugin:
+
+| # | Fact | Evidence | Pass looks like |
+|---|------|----------|-----------------|
+| 1 | Loads | `hermes plugins doctor ~/.hermes/plugins/<dir> --ci` | exit 0, `runtime discovery, manifest parsing, import, and registration passed` |
+| 2 | Registered | same output | non-zero `N tool(s), M hook(s)`; compare with the manifest's declared surface |
+| 3 | A tool runs | call the plugin's cheapest read-only tool (`office_status`, `omh_capabilities`, `browser_context_status`, …) | a real payload, not a schema error |
+| 4 | Its effect shows where the product selects it | `hermes memory status`, `hermes tools list`, the provider selector | selector names it, or the slot is correctly empty |
+
+A registered-but-never-called tool is "ready", not "verified". A status tool that reports a
+missing precondition (no browser extension context, no saved profile, no teammate roster) is still
+a PASS: the tool answered honestly.
+
+**Do not install packages mid-audit to force a plugin's own pytest suite green.** The managed
+runtime often has no `pytest`; report "suite not run in this runtime" and rest the verdict on doctor
+output, deterministic canaries, and real calls. Manufacturing a pass by changing the environment
+you were asked to audit makes the audit meaningless.
+
+## Verifying a workflow plugin, not just a tool
+
+A plugin that owns a multi-stage process (a security scan, an import, a sync) is not verified by one
+tool call. Drive the state machine with seeded input and check the artifact at each stage:
+
+1. Start the run on a small known tree; confirm it pins a snapshot and advances status.
+2. Read the intermediate artifacts (dependency precheck, work packet) — they prove the engine ran
+   before any model is involved.
+3. Feed a planted, deterministic canary through the chain and assert the expected classification;
+   that is what separates "the tool returned JSON" from "the pipeline classifies correctly".
+4. Finalize and read the sealed output. Pipelines that require a submitted validation before calling
+   a finding confirmed will leave everything as *candidates* when a run is cancelled at that gate.
+   Report the validation state explicitly — never upgrade a candidate to a confirmed vulnerability,
+   and never describe such a run as clean.
 
 ## Binding-requirement failures (the non-obvious class)
 

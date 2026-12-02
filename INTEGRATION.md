@@ -13,6 +13,11 @@ This repository provides portable setup guidance and examples. It does not descr
 | MCP servers | Active profile's `mcp_servers` | `hermes mcp list` |
 | Loaded skills | Active profile and configured skill directories | `hermes skills list` |
 
+Named profiles are isolated Hermes homes. They do not inherit the root MCP roster, skills,
+environment file, or `auth.json`; a profile without its own `mcp_servers` block has no MCP tools.
+Use the profile's `HERMES_HOME` for every specialist check. Keep profile `.env` route-scoped and
+owner-only with `scripts/sync-hermes-credentials.py --dry-run` before applying a change.
+
 The checked-in [`config.yaml.template`](config.yaml.template) is a merge reference, not a drop-in replacement. Its model values are placeholders, fallback list is empty, and example MCP servers are disabled. Do not infer that a provider, skill, or integration is installed or reachable from its presence in this repository.
 
 ## Request flow

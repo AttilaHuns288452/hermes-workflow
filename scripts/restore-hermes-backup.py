@@ -21,7 +21,17 @@ from pathlib import Path
 
 REMOTE = "sabiniano_gdrive_crypt"
 PATTERN = "Hermes_Backup_*.enc"
-REQUIRED = ("config.yaml", "state.db", "profiles", "skills", "memories", "cron")
+REQUIRED = ("config.yaml", "state.db", "profiles", "skills", "memories", "cron", "backup-manifest.json")
+
+
+def extract_safely(zf: zipfile.ZipFile, target: Path) -> None:
+    """Reject archive members that would escape the requested restore root."""
+    root = target.resolve()
+    for info in zf.infolist():
+        destination = (root / info.filename).resolve()
+        if destination != root and root not in destination.parents:
+            raise SystemExit(f"Archive member escapes restore root: {info.filename}")
+    zf.extractall(root)
 
 
 def rclone(*args, timeout=1800):
@@ -78,7 +88,7 @@ def main():
             if ".env" not in members:
                 print("WARNING: archive has no root .env — this backup predates the dotfile fix")
             target.mkdir(parents=True, exist_ok=True)
-            zf.extractall(target)
+            extract_safely(zf, target)
 
     print(f"Restored {len(members)} members into {target}")
     print("Next: `hermes config check`, then restart the gateway/desktop.")

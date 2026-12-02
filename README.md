@@ -173,6 +173,23 @@ hermes mcp test NAME     # verify connectivity
 
 A server being present in this repository does not mean it is installed, authenticated, or enabled in your profile.
 
+### Isolated profile homes
+
+Named Hermes profiles are separate `HERMES_HOME` directories. They do not inherit the root
+MCP roster, skills, environment file, or `auth.json`. Give each profile the smallest role-scoped
+MCP roster it needs, and verify it from that profile:
+
+```bash
+HERMES_HOME="$HOME/.hermes/profiles/qa" hermes mcp list
+HERMES_HOME="$HOME/.hermes/profiles/qa" hermes mcp test codegraph
+HERMES_HOME="$HOME/.hermes/profiles/local" hermes mcp list  # intentionally empty
+```
+
+The live profile layout and credential-sync rules are documented in
+[`mcp-sharing-across-profiles.md`](skills/workflow/hermes-backup-workflow/references/mcp-sharing-across-profiles.md).
+MCP schemas are deferred in profile sessions: search for the tool first, then make a safe
+read-only call. A root registry row alone is not proof that a specialist can use the server.
+
 ## 🔑 Configuration
 
 Do not replace your active profile with a repository template. Inspect its paths and merge only the settings and credentials needed for integrations you choose to enable:
@@ -239,6 +256,9 @@ The live install backs itself up daily at 02:00 to an encrypted rclone remote.
 - **Restore:** `python3 scripts/restore-hermes-backup.py --list`, then run it with no arguments
   for the newest backup, or `--backup <name>`. It downloads through the crypt remote (rclone
   decrypts on read), verifies the ZIP and required members, and extracts into `~/.hermes`.
+- **Profile credentials:** `scripts/sync-hermes-credentials.py --dry-run` lists the route-scoped
+  variable names first. The real run copies only variables referenced by each profile's model/MCP
+  config, preserves profile-local lines, writes `.env` as `0600`, and leaves `auth.json` profile-local.
 - **Key escrow:** the crypt credentials (`backup.key` + `rclone.conf`) are copied to the
   plaintext `Hermes Backup Keys` folder on the same Drive after every verified upload, so a dead
   machine can still restore. That folder sits outside the crypt: anyone with Drive access can

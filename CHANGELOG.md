@@ -2,6 +2,18 @@
 
 Dated entries, newest first. Convention: `date — headline`, then bullets grouped by what changed and why.
 
+## 2026-12-03 — Profile isolation, plugin health, and recovery hardening
+
+- **Profile MCPs:** documented the real isolated-`HERMES_HOME` layout. Profiles now remain
+  role-scoped instead of being described as inheriting a root MCP roster.
+- **Credential sync:** route-scoped `.env` sync preserves profile-local settings, writes `0600`,
+  and leaves `auth.json` profile-local instead of fanning out the full root secret set.
+- **Restore:** backup extraction rejects archive members that escape the requested restore root.
+- **Plugins:** verified Hermes Security registration and disabled the broken unused `agentmemory`
+  plugin, whose manifest declared unsupported hooks and registered no tools or hooks.
+- **Validation:** repository validation and public-secret scanning passed; live LightRAG reports
+  574 processed documents and 0 failures.
+
 ## 2026-11-09 — Documentation scope fixed, drift detection added
 
 An external review claimed the docs still describe a 139-skill architecture. It was right,

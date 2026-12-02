@@ -7,10 +7,9 @@ description: "Hermes backup, restore, credential sync, Google Drive/rclone, migr
 
 ## Overview
 
-The Windows paths and `YOUR_RCLONE_REMOTE` placeholders below describe the LEGACY machine. The
-live install is Linux: home `~/.hermes`, script `~/.hermes/scripts/run-hermes-backup.py`, rclone
-remote `sabiniano_gdrive_crypt:` — the "Linux reality check" section holds the facts that govern
-the current setup. A daily 2AM cron job backs everything up to Google Drive.
+The legacy Windows examples below are retained only as historical compatibility notes. The live
+install is Linux: home `~/.hermes`, script `~/.hermes/scripts/run-hermes-backup.py`, and encrypted
+rclone remote `sabiniano_gdrive_crypt:`. A daily 2AM cron job backs everything up to Google Drive.
 
 Three scripts handle the full lifecycle:
 
@@ -18,7 +17,7 @@ Three scripts handle the full lifecycle:
 |--------|---------|----------|
 | `run-hermes-backup.py` | Daily backup ZIP → Google Drive | `<HERMES_HOME>/scripts/` |
 | `restore-hermes-backup.py` | Download + restore from backup | `<HERMES_HOME>/scripts/` |
-| `sync-hermes-credentials.py` | Sync .env + auth.json → all profiles | `<HERMES_HOME>/scripts/` |
+| `sync-hermes-credentials.py` | Sync route-scoped .env variables into profile homes | `<HERMES_HOME>/scripts/` |
 
 **Canonical scripts** are also in the `hermes-workflow` GitHub repo:
 `https://github.com/AttilaHuns288452/hermes-workflow/scripts/*.py`
@@ -28,19 +27,16 @@ Three scripts handle the full lifecycle:
 ## Architecture
 
 ```
-AppData/Local/hermes/          ← REAL Hermes home (NOT ~/.hermes which is stale)
-├── config.yaml                ← Root config with ALL 8 MCP servers
-├── .env                       ← API keys (shared by all profiles after sync)
+~/.hermes/          ← live Hermes home on Linux
+├── config.yaml                ← Root routing and MCP registry
+├── .env                       ← root credentials; profiles have route-scoped env files
 ├── auth.json                  ← OAuth tokens
-├── state.db                   ← Session DB (386 MB)
+├── state.db                   ← Session DB
 ├── scripts/                   ← Backup/restore/sync scripts
 │   ├── run-hermes-backup.py
 │   ├── restore-hermes-backup.py
 │   └── sync-hermes-credentials.py
-├── profiles/
-│   ├── channel/               ← Each profile has own config, .env, auth, sessions
-│   ├── finance/
-│   └── codingprofile/
+├── profiles/                  ← isolated profile homes with role-scoped MCP/skills
 └── skills/, plugins/, tools/...
 ```
 
@@ -57,13 +53,14 @@ MCP tool, because deferred MCP tools otherwise read as `MCP_MISSING`.
 
 ### Credential Sync (FIXED in this session)
 
-Root `.env` (23,728 bytes) and `auth.json` are now the canonical source.
-`snyc-hermes-credentials.py` propagates them to all profiles.
-**Already executed.** All 3 profiles now share the same credentials.
+Root `.env` remains the canonical source for route-scoped variables.
+`sync-hermes-credentials.py` copies only variables referenced by each profile's model/MCP config,
+preserves profile-local settings, and does not copy `auth.json`.
+Profile `.env` files are owner-only; verify variable names after changing providers.
 
 ---
 
-## Windows Compatibility Fixes
+## Legacy Windows Compatibility Notes
 
 The script uses `os.uname()` which is **Unix-only** and will crash on Windows with:
 ```
@@ -236,7 +233,7 @@ python /path/to/run-hermes-backup.py --name "Custom_Name.zip"
 # 1. Install Hermes on the new machine
 # 2. Install rclone, configure YOUR_RCLONE_REMOTE remote
 # 3. Run restore:
-python /path/to/restore-hermes-backup.py --restore-latest
+python /path/to/restore-hermes-backup.py
 
 # 4. Sync credentials to profiles:
 python /path/to/sync-hermes-credentials.py
@@ -245,9 +242,9 @@ python /path/to/sync-hermes-credentials.py
 The restore script:
 1. Lists backups from Google Drive
 2. Downloads the latest (or specified) ZIP
-3. Extracts everything to `AppData/Local/hermes/`
-4. Also extracts rclone config to `AppData/Roaming/rclone/`
-5. Restores external-skills repo to `Documents/Repos/`
+3. Extracts everything to the requested `--hermes-home` (default `~/.hermes/`)
+4. Validates the archive before extraction; configure rclone separately on a new machine
+5. Rebuilds external skill indexes after the restored files are available
 
 ### D. Cross-Profile Credential Sync
 
@@ -256,7 +253,8 @@ python /path/to/sync-hermes-credentials.py
 ```
 
 Run after adding/changing API keys or auth tokens.
-Copies root `.env` and `auth.json` to ALL profiles.
+Copies only route-referenced root `.env` variables into the profile homes; `auth.json` remains
+profile-local.
 
 ---
 
@@ -269,8 +267,8 @@ IMPORTANT: There are TWO Hermes directories:
 | `C:\Users\<user>\AppData\Local\hermes` | **ACTIVE** | 400+ MB | Real Hermes installation |
 | `C:\Users\<user>\.hermes` | **STALE** | ~24 MB | Old/legacy, NOT used |
 
-The backup was previously targeting `~/.hermes` (wrong location).
-**FIXED in this session** — now targets `AppData/Local/hermes`.
+The live Linux backup targets `~/.hermes`; Windows `AppData/Local/hermes` references above are
+legacy compatibility notes only.
 
 ---
 

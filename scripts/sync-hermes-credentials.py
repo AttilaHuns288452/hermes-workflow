@@ -1,146 +1,112 @@
 #!/usr/bin/env python3
-"""
-Hermes Credential Sync — Share API keys, MCP servers, auth tokens across all profiles.
+"""Sync route-scoped root credentials into isolated Hermes profile homes."""
 
-This script ensures that the root .env and auth.json are propagated to every
-Hermes profile, so they all share the same credentials.
-
-Run this after adding new keys/auth tokens to the root Hermes home.
-"""
-
-import json
+import argparse
 import os
-import shutil
-import sys
+import re
 from pathlib import Path
 
-# Real Hermes home — set $HERMES_HOME or auto-detect
 HERMES_HOME = Path(os.environ.get(
     "HERMES_HOME",
-    str(Path.home().parent / Path.home().name / "AppData/Local/hermes" if os.name == "nt" else Path.home() / ".config/hermes")
+    str(Path.home().parent / Path.home().name / "AppData/Local/hermes" if os.name == "nt" else Path.home() / ".hermes")
 ))
-
-# Files to sync from root to every profile
-SYNC_FILES = [
-    ".env",          # API keys (OpenRouter, Anthropic, GitHub, etc.)
-    "auth.json",     # OAuth tokens
-]
-
-# Config sections that should be in all profiles (ensures MCP servers are shared)
-# Profile configs should NOT have 'mcp_servers:' — they inherit from root config.
-# This script checks for that and warns if a profile has its own mcp_servers.
+_ENV_ASSIGNMENT = re.compile(r"^\s*([A-Za-z_][A-Za-z0-9_]*)=")
+_ENV_REFERENCE = re.compile(r"\$\{([A-Z][A-Z0-9_]*)\}")
+_ENV_KEY_FIELD = re.compile(r"\b(?:key_env|env_var):\s*([A-Z][A-Z0-9_]*)\b")
 
 
 def log(msg):
     print(f"[SYNC] {msg}")
 
 
-def sync_credentials():
-    """Copy root .env and auth.json to every profile."""
+def _env_name(line: str) -> str | None:
+    match = _ENV_ASSIGNMENT.match(line)
+    return match.group(1) if match else None
+
+
+def _configured_env_names(config_file: Path) -> set[str]:
+    text = config_file.read_text(encoding="utf-8", errors="replace")
+    names = set(_ENV_REFERENCE.findall(text))
+    names.update(_ENV_KEY_FIELD.findall(text))
+    return names
+
+
+def _env_lines(path: Path) -> list[str]:
+    if not path.exists():
+        return []
+    return path.read_text(encoding="utf-8", errors="replace").splitlines(keepends=True)
+
+
+def _merge_profile_env(root_lines: list[str], profile_file: Path, needed: set[str]) -> list[str]:
+    profile_lines = _env_lines(profile_file)
+    root_names = {name for line in root_lines if (name := _env_name(line))}
+    local_lines = [line for line in profile_lines if _env_name(line) not in root_names]
+    selected_root_lines = [line for line in root_lines if _env_name(line) in needed]
+    return local_lines + selected_root_lines
+
+
+def sync_credentials(*, dry_run: bool = False) -> bool:
+    """Copy only config-referenced root .env variables into each profile."""
     profiles_dir = HERMES_HOME / "profiles"
+    root_env = HERMES_HOME / ".env"
     if not profiles_dir.exists():
         log("No profiles directory found.")
         return False
-
+    if not root_env.exists():
+        log(f"WARNING: Root .env not found at {root_env}")
+        return False
+    root_lines = _env_lines(root_env)
     errors = 0
-    for sync_file in SYNC_FILES:
-        root_file = HERMES_HOME / sync_file
-        if not root_file.exists():
-            log(f"WARNING: Root {sync_file} not found at {root_file}")
-            errors += 1
-            continue
-
-        file_size = root_file.stat().st_size
-        log(f"Syncing {sync_file} ({file_size} bytes) to all profiles...")
-
-        for profile_dir in sorted(profiles_dir.iterdir()):
-            if not profile_dir.is_dir() or profile_dir.name.startswith("."):
-                continue
-
-            profile_file = profile_dir / sync_file
-            try:
-                shutil.copy2(root_file, profile_file)
-                log(f"  ✓ profiles/{profile_dir.name}/{sync_file}")
-            except PermissionError as e:
-                log(f"  ✗ profiles/{profile_dir.name}/{sync_file} (Permission: {e})")
-                errors += 1
-            except Exception as e:
-                log(f"  ✗ profiles/{profile_dir.name}/{sync_file} ({e})")
-                errors += 1
-
-    # Also sync to the legacy ~/.hermes if it exists
-    legacy_home = Path.home() / ".hermes"
-    if legacy_home.exists() and legacy_home != HERMES_HOME:
-        for sync_file in SYNC_FILES:
-            root_file = HERMES_HOME / sync_file
-            if not root_file.exists():
-                continue
-            legacy_file = legacy_home / sync_file
-            try:
-                shutil.copy2(root_file, legacy_file)
-                log(f"  ✓ (legacy) .hermes/{sync_file}")
-            except Exception as e:
-                log(f"  ✗ (legacy) .hermes/{sync_file} ({e})")
-
-    if errors == 0:
-        log("All credentials synced successfully.")
-    else:
-        log(f"Completed with {errors} error(s).")
-    return errors == 0
-
-
-def check_mcp_inheritance():
-    """Verify profiles don't have their own mcp_servers (which would override root)."""
-    profiles_dir = HERMES_HOME / "profiles"
-    if not profiles_dir.exists():
-        return
-
-    issues = []
     for profile_dir in sorted(profiles_dir.iterdir()):
         if not profile_dir.is_dir() or profile_dir.name.startswith("."):
             continue
         config_file = profile_dir / "config.yaml"
-        if not config_file.exists():
+        needed = _configured_env_names(config_file) if config_file.exists() else set()
+        target = profile_dir / ".env"
+        merged = _merge_profile_env(root_lines, target, needed)
+        names = [_env_name(line) for line in merged if _env_name(line)]
+        log(f"{('would sync' if dry_run else 'syncing')} {profile_dir.name}: {names}")
+        if dry_run:
             continue
+        try:
+            target.write_text("".join(merged), encoding="utf-8")
+            target.chmod(0o600)
+        except (PermissionError, OSError) as exc:
+            log(f"  ✗ {profile_dir.name}/.env ({exc})")
+            errors += 1
+    log("Route-scoped .env sync complete." if errors == 0 else f"Completed with {errors} error(s).")
+    return errors == 0
 
-        with open(config_file, "r") as f:
-            content = f.read()
 
-        if "mcp_servers:" in content:
-            issues.append(profile_dir.name)
-            log(f"WARNING: profiles/{profile_dir.name}/config.yaml has its own 'mcp_servers:' — "
-                 f"this OVERRIDES the root config's MCP servers and prevents sharing!")
-
-    if issues:
-        log(f"\nTo fix MCP sharing, remove 'mcp_servers:' from these profile configs:")
-        for name in issues:
-            log(f"  - profiles/{name}/config.yaml (remove the mcp_servers: section)")
-        log("Profiles inherit MCP servers from the root config when they don't define their own.")
-        log("Run: for each profile, edit config.yaml and remove the mcp_servers: block.")
-    else:
-        log("MCP servers: All profiles inherit from root config. ✓")
+def check_profile_mcp_rosters():
+    """Report profile-local MCP rosters; isolated profiles do not inherit root MCP."""
+    profiles_dir = HERMES_HOME / "profiles"
+    if not profiles_dir.exists():
+        return
+    for profile_dir in sorted(profiles_dir.iterdir()):
+        if not profile_dir.is_dir() or profile_dir.name.startswith("."):
+            continue
+        config_file = profile_dir / "config.yaml"
+        if config_file.exists() and "mcp_servers:" in config_file.read_text(encoding="utf-8"):
+            log(f"  ✓ profiles/{profile_dir.name}/config.yaml has a profile-local MCP roster")
+    log("MCP servers: profile-local rosters are intentional; verify each profile with `hermes mcp list`.")
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--dry-run", action="store_true", help="show route-scoped variable names without writing")
+    args = parser.parse_args()
     print("=" * 60)
     print("Hermes Credential Sync")
     print("=" * 60)
     log(f"Hermes home: {HERMES_HOME}")
-    print()
-
-    # Step 1: Sync credential files
-    log("--- Credential Sync ---")
-    sync_credentials()
-
-    print()
-
-    # Step 2: Check MCP inheritance
-    log("--- MCP Server Inheritance Check ---")
-    check_mcp_inheritance()
-
-    print()
+    log("--- Route-scoped .env sync ---")
+    sync_credentials(dry_run=args.dry_run)
+    log("--- Profile MCP roster check ---")
+    check_profile_mcp_rosters()
+    log("auth.json is profile-local and is not copied by this script.")
     print("=" * 60)
-    print("Done. All profiles now share API keys, auth tokens, and MCP servers.")
+    print("Done. Profile credentials remain route-scoped.")
     print("=" * 60)
 
 

@@ -57,6 +57,16 @@ successful YAML parse does not prove a provider or server is reachable.
 
 Run `hermes config env-path` to locate the active profile's environment file. Add only the variables required by the provider and MCP servers you enable. Do not overwrite an existing environment file or commit credentials; `.env.example` is a placeholder reference.
 
+Named profiles are isolated homes, not overlays of the root. Configure each profile's own
+`mcp_servers` roster and environment file. After changing providers, preview the safe sync:
+
+```bash
+python3 scripts/sync-hermes-credentials.py --dry-run
+```
+
+The sync copies only config-referenced root variables, preserves profile-local settings, writes
+profile `.env` files as `0600`, and never copies `auth.json`.
+
 ---
 
 ## Step 5: Install Optional Tools
