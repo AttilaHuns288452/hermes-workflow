@@ -117,10 +117,10 @@ def check_public_paths(errors: list[str]) -> None:
         except (UnicodeDecodeError, OSError):
             continue
         # Historical audit/checkpoint notes may intentionally preserve local evidence.
-        # Only block machine-specific paths in executable/configuration surfaces and
-        # newly maintained public workflow metadata, not archival reports or vendored docs.
+        # Public README prose must remain portable even when archived reports retain
+        # machine-specific evidence.
         if "/home/attila" in text and not any(part in {"skills", "external"} for part in rel.parts):
-            if rel not in {pathlib.Path("README.md"), pathlib.Path("HERMES_TEAM_AUDIT_2026-10-11.md"), pathlib.Path("HERMES_TEAM_CHECKPOINT_2026-10-10.md"), pathlib.Path("docs-four-repo-integration.md"), pathlib.Path("four-repo-integration-manifest.json"), pathlib.Path("scripts/validate_repo.py")}:
+            if rel not in {pathlib.Path("HERMES_TEAM_AUDIT_2026-10-11.md"), pathlib.Path("HERMES_TEAM_CHECKPOINT_2026-10-10.md"), pathlib.Path("docs-four-repo-integration.md"), pathlib.Path("four-repo-integration-manifest.json"), pathlib.Path("scripts/validate_repo.py")}:
                 errors.append(f"{rel}: contains private /home/attila path")
 def check_documented_count(errors: list[str]) -> None:
     skill_count = sum(1 for p in (ROOT / "skills").rglob("SKILL.md") if ".archive" not in p.parts)

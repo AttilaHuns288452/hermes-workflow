@@ -322,9 +322,6 @@ Licensed under [CC BY-NC 4.0](LICENSE)
 
 </div>
 
-## Hermes team audit
+## Hermes team architecture
 
-See `HERMES_TEAM_AUDIT_2026-10-11.md` for the verified team architecture, profile roles, Kanban smoke-test IDs, media capability audit, backups, and remaining gaps.
-
-- Local protocol: `/home/attila/.hermes/TEAM_PROTOCOL.md`
-- Reusable workflows: `/home/attila/.hermes/TEAM_WORKFLOWS.md`
+The portable team contract lives in [`team/CHARTER.md`](team/CHARTER.md) and [`team/SOUL.md`](team/SOUL.md). It defines the PM, specialist roles, capability-gap provisioning, traceability, and handoff rules. Historical audit notes are retained separately and are not live configuration.

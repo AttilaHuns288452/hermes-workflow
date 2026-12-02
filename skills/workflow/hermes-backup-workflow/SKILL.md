@@ -104,7 +104,7 @@ credentials). The filter is gone and a coverage gate now fails the run if `.env`
 config.yaml, state.db, profiles, skills, memories or cron are missing from the archive.
 `mcp-tokens/`, `gateway/`, `gateway-connections.json` and the LightRAG graph + KV stores
 (vectors excluded) are in BACKUP_ITEMS; the hot SQLite DBs use `sqlite3.Connection.backup`.
-`restore-hermes-backup.py` now lives in `~/.hermes/scripts/` and works against the crypt
+`restore-hermes-backup.py` now lives in `<HERMES_HOME>/scripts/` and works against the crypt
 remote (rclone decrypts on read). The crypt key is not inside the archive (circular); it is
 escrowed to `sabiniano_gdrive:Hermes Backup Keys` together with `rclone.conf` after every
 verified upload. That folder is outside the crypt, so Drive access implies decrypt access:
