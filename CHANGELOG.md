@@ -14,6 +14,15 @@ Dated entries, newest first. Convention: `date — headline`, then bullets group
 - **Validation:** repository validation and public-secret scanning passed; live LightRAG reports
   574 processed documents and 0 failures.
 
+## 2026-12-03 — Discovery stack recovery guidance
+
+- **LightRAG:** the knowledge-graph and token-saver guidance now distinguishes duplicate
+  `file_source` conflicts from pipeline backpressure, requires successful acceptance before
+  advancing incremental state, and documents the existing `reprocess_failed` recovery path.
+- **BM25 lookup:** profile sessions resolve the install-wide exact-name index instead of needing
+  a duplicate copy, and index rebuilds use an atomic temporary-file swap so readers never parse
+  half-written JSON.
+
 ## 2026-11-09 — Documentation scope fixed, drift detection added
 
 An external review claimed the docs still describe a 139-skill architecture. It was right,

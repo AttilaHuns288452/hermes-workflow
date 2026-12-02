@@ -52,6 +52,10 @@ result while the semantic store already holds it — the symptom is "I just inst
 this and search cannot find it". Also note the BM25 builder globs `SKILL.md` only, so
 reference files never appear there; a reference-heavy skill must carry its vocabulary
 in frontmatter `triggers:` (2x weighted) to win a query its body does not mention.
+When a profile sets `HERMES_HOME=~/.hermes/profiles/<name>`, `lightrag_find.py`
+resolves the install-wide parent index instead of requiring a duplicate profile
+copy. Keep the index writer atomic: write a sibling `.tmp`, flush/fsync, then
+`os.replace` it so readers never parse half-written JSON.
 
 ---
 

@@ -150,6 +150,12 @@ curl -s -X POST -H 'X-API-Key: lr_local_hermes_9621' -H 'Content-Type: applicati
   `python3 ~/.hermes/scripts/lightrag_retry_failed.py`, which re-derives each
   file from its `file_source` and resubmits it. Both eventually reach
   `failed: 0`.
+- **Incremental replacement must distinguish 409 causes.** A 409 whose body says
+  the source already exists is a document-identity conflict, not pipeline
+  backpressure. Delete the matching old document, wait for the destructive job to
+  finish, then retry the new text; only mark the stamp after the insert succeeds.
+  The bridge now does this and raises after exhausted retries instead of stamping
+  a batch it never accepted.
 - Large index syncs can take a while. Run them detached when they exceed the current turn budget; use `status` to verify completion.
 - Server RSS settles around 1.3 GB for a 32k-node graph; storage on disk ≈650 MB
   (the LLM response cache is most of it — drop `ENABLE_LLM_CACHE` only if disk
@@ -194,3 +200,8 @@ curl -s -H 'X-API-Key: lr_local_hermes_9621' http://127.0.0.1:9621/documents/sta
 # live skill dirs on disk
 grep -rl . ~/.hermes/skills --include=SKILL.md | grep -vc '/.archive/'
 ```
+
+The BM25 file is install-wide, not profile-local. `lightrag_find.py` resolves
+`HERMES_HOME=~/.hermes/profiles/<name>` back to the parent install root, so
+specialist profiles can use the same exact-name index without copying it into
+every profile home.
