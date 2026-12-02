@@ -1,92 +1,71 @@
-# MCP Configuration Across Hermes Profiles
+# MCP servers and credentials across Hermes profiles
 
-## Current rule
+Each profile under `~/.hermes/profiles/<name>/` is its own HERMES_HOME with its own
+`config.yaml`, `.env`, skills dir and state. There is **no config merge with the root**.
 
-Each Hermes profile is its own `HERMES_HOME`. Profile configs do **not** inherit the
-root `mcp_servers:` roster. A profile with no MCP block has no MCP tools. This is
-intentional: role-scoped rosters keep tool schemas, credentials, and failure domains
-small.
+## The rule
 
-The root registry and the profile registries are separate surfaces:
+A profile with no `mcp_servers:` block has ZERO MCP tools. It does not inherit the root roster.
+The symptom is `HERMES_HOME=~/.hermes/profiles/<p> hermes mcp list` printing
+`No MCP servers configured` while the root looks fully wired — and every specialist worker
+then runs with no MCP capability at all.
+
+Consequence: give each profile its own role-scoped roster.
+
+| Profile | Typical roster |
+|---------|----------------|
+| qa | codegraph, pagecast, firecrawl |
+| engineering | the qa set plus opensandbox |
+| research | firecrawl, tinyfish |
+| finance / trading | llmquant-data, firecrawl |
+| designer / documents / marketing | firecrawl, pagecast |
+| channel / learning / sales | firecrawl |
+| local (offline Ollama tier) | none, by design |
+
+Every `${KEY}` referenced by a server URL or env block must exist in that profile's `.env`
+(firecrawl's `${FIRECRAWL_API_KEY}` expands from the profile env, not the root env).
+
+## Verify from inside the profile
 
 ```bash
-hermes mcp list
-HERMES_HOME="$HOME/.hermes/profiles/qa" hermes mcp list
-HERMES_HOME="$HOME/.hermes/profiles/local" hermes mcp list
+HERMES_HOME=~/.hermes/profiles/qa hermes mcp list      # roster, not root's
+HERMES_HOME=~/.hermes/profiles/qa hermes mcp test codegraph
 ```
 
-The current profile policy is:
-
-| Profile | MCP roster |
-|---|---|
-| `channel` | `firecrawl` |
-| `codingprofile` | `codegraph`, `firecrawl` |
-| `designer` | `firecrawl`, `pagecast` |
-| `documents` | `firecrawl`, `pagecast` |
-| `engineering` | `codegraph`, `firecrawl`, `opensandbox` |
-| `finance` | `firecrawl`, `llmquant-data` |
-| `learning` | `firecrawl` |
-| `local` | none, offline by design |
-| `marketing` | `firecrawl`, `pagecast` |
-| `qa` | `codegraph`, `firecrawl`, `pagecast` |
-| `research` | `firecrawl`, `tinyfish` |
-| `sales` | `firecrawl` |
-| `trading` | `firecrawl`, `llmquant-data` |
-
-Do not flatten these rosters into the root set. Add a server to a profile only when
-that role needs it and the profile has the required environment variables.
+In a live profile session MCP tools are **deferred**: run `tool_search` before calling one, or
+the model reports a false `MCP_MISSING` even when the server is wired and healthy.
 
 ## Credentials
 
-`sync-hermes-credentials.py` copies only root `.env` variables referenced by each
-profile's model/MCP configuration. It preserves profile-local settings and does not
-copy `auth.json`; profile auth remains profile-local. After changing a route or
-server, verify only the variable **names** and presence, never print credential values:
+`sync-hermes-credentials.py` copies only the root `.env` variables referenced by that profile's
+model/MCP configuration. It preserves profile-local lines, writes the file `0600`, and does not
+copy `auth.json` — profile auth stays profile-local. Verify names and presence only, never print
+values:
 
 ```bash
-python3 - <<'PY'
-from pathlib import Path
-for p in sorted(Path.home().joinpath('.hermes/profiles').glob('*/.env')):
-    names = sorted(line.split('=', 1)[0] for line in p.read_text().splitlines()
-                   if '=' in line and line.strip() and not line.lstrip().startswith('#'))
-    print(p.parent.name, names)
-PY
+for p in ~/.hermes/profiles/*/.env; do
+  printf '%s %s\n' "$(basename "$(dirname "$p")")" "$(grep -c '=' "$p")"
+done
+stat -c '%a %n' ~/.hermes/profiles/*/.env
 ```
 
-## Deferred MCP tools
+A variable the profile needs at runtime but never references in config is invisible to the sync —
+that is why profile `.env` files are backed up before a rewrite.
 
-MCP schemas are discovered lazily. In a profile session, use the normal sequence:
+## The old advice is wrong for this layout
 
-1. Search for the MCP tool with `tool_search`.
-2. Call the returned tool with a safe, read-only operation.
-3. Verify the returned result, not just the registry entry.
+Earlier notes said to delete `mcp_servers:` from profile configs so the root set "shines through".
+That was true for an overlay-config layout, not for profile-HOME isolation: deleting the block
+there produces zero MCP servers, not inheritance. Do not re-apply it.
 
-A registry row alone proves configuration, not tool execution. `hermes mcp test <name>`
-proves transport and tool discovery; a profile marker turn proves the profile can
-actually use its route.
+## What is genuinely per-profile
 
-## Root versus profile checks
-
-The root registry is useful for integrations owned by the orchestrator. Profile checks
-are the acceptance test for specialists:
-
-```bash
-hermes mcp test codegraph
-HERMES_HOME="$HOME/.hermes/profiles/engineering" hermes mcp test codegraph
-HERMES_HOME="$HOME/.hermes/profiles/qa" hermes mcp test pagecast
-HERMES_HOME="$HOME/.hermes/profiles/local" hermes mcp list
-```
-
-Expected behavior:
-
-- enabled profile servers connect and expose tools;
-- `local` stays MCP-free;
-- disabled root servers are reported as disabled, not broken;
-- a profile missing a required server is a scoped capability gap, not a reason to
-  replicate the entire root registry.
-
-## Historical note
-
-Earlier versions of this document described Windows config inheritance and advised
-removing `mcp_servers:` from profiles. That was wrong for the current isolated-profile
-layout. Keep the old behavior only as historical context; do not apply it to Linux.
+| Item | Shared with root? |
+|------|-------------------|
+| `mcp_servers` | no — own roster required |
+| `.env` | no — route-scoped subset |
+| `auth.json` | no — profile-local |
+| `skills/` | no — curated subset, its own dir |
+| `plugins/` | no — plugins loaded per home |
+| `system_prompt` / SOUL | no — intentional |
+| `allowed_tools` | no — intentional restriction |

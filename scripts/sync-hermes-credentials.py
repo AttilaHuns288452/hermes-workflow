@@ -68,6 +68,8 @@ def _merge_profile_env(root_lines: list[str], profile_file: Path, needed: set[st
     profile_records = _env_records(profile_lines)
     # Profile values win. Append only missing route-required root variables.
     selected = [root_records[name] for name in needed if name in root_records and name not in profile_records]
+    if selected and profile_lines and not profile_lines[-1].endswith("\n"):
+        profile_lines[-1] += "\n"
     return profile_lines + selected
 
 
@@ -90,6 +92,8 @@ def sync_credentials(*, dry_run: bool = False) -> bool:
         needed = _configured_env_names(config_file) if config_file.exists() else set()
         target = profile_dir / ".env"
         merged = _merge_profile_env(root_lines, target, needed)
+        if merged and not merged[-1].endswith("\n"):
+            merged[-1] += "\n"
         names = [_env_name(line) for line in merged if _env_name(line)]
         log(f"{('would sync' if dry_run else 'syncing')} {profile_dir.name}: {names}")
         if dry_run:

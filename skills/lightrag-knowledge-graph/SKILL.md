@@ -205,3 +205,4 @@ The BM25 file is install-wide, not profile-local. `lightrag_find.py` resolves
 `HERMES_HOME=~/.hermes/profiles/<name>` back to the parent install root, so
 specialist profiles can use the same exact-name index without copying it into
 every profile home.
+```
