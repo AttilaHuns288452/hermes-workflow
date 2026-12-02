@@ -30,9 +30,9 @@ USER REQUEST
 
 | Class | Signals | Primary skills (verify resolve before first use) |
 |---|---|---|
-| **code** | build/fix/refactor/debug/implement, PRs, tests, architecture, database/API work, auth/payments/security, production deploy, reliability, performance, incident debugging | `software-engineering` (universal production-grade method — load for ANY substantial or high-risk engineering work, composes with the project skill), then `code-review`, `software-development/security-review`, `simplify`, `software-development/red-green-refactor`, `software-development/four-phase-debugging` |
+| **code** | build/fix/refactor/debug/implement, PRs, tests, architecture, database/API work, auth/payments/security, production deploy, reliability, performance, incident debugging | `software-engineering` (universal production-grade method — load for ANY substantial or high-risk engineering work, composes with the project skill), then `code-review`, `software-development/security-review`, `simplify`, `red-green-refactor`, `four-phase-debugging` |
 | **design** | UI/UX/visual/brand/style, landing pages, components | OpenDesign (`open-design-ade`, web UI on localhost:7456 — probe; app must be running) is the standing first choice for design work, then `impeccable` (full design workflow), brand kit (`<brand>-ui-skills` or `od-<brand>`), bare style name (`glassmorphism`…) — `creative` is the generic fallback |
-| **research** | search/look up/compare/cite, current events, papers | builtin `web_search` (quick) → `firecrawl` leaves (`firecrawl-search/scrape/deep-research`) → `scrapling`/`blocked-page-recovery` (fallback) |
+| **research** | search/look up/compare/cite, current events, papers | builtin `web_search` (quick) → `firecrawl` leaves (`firecrawl-search/scrape/deep-research`) → `scrapling` (fallback) |
 | **ops/system** | system state, disk, installs, cron, services, backups | `devops` leaves (`docker-management`, `devops/backup-verification`…), `workflow/hermes-backup-workflow`, `hermes-kanban-setup` |
 | **media** | images, video, audio, TTS, documents | `hyperframes`/`media/openmontage-production` (video — environment-gated), `sensenova-image-gen` (images), `media` leaves (audio), `productivity` leaves (docx/pdf/pptx) |
 | **data** | analysis, market data, notebooks, finance | `data-science` leaves, `llmquant-*` (finance routes here + `llmquant-data` MCP), `note-taking` leaves |
@@ -44,6 +44,8 @@ USER REQUEST
 - Two skills overlap → activate both ONLY if the task genuinely needs both; otherwise load the more specific one. No skill matches → `python3 ~/.hermes/scripts/reference_find.py "<query>"` (TF-IDF over the reference library, sub-second) → closest class, flag the gap.
 - Ambiguous intent → assume, state in one line, proceed. Genuinely ambiguous AND consequential → one batched clarifying question.
 - Pre-load a second-step skill ONLY for Tier 2+ when the next step is highly predictable and directly required (feature work → code-review will follow). Tier 1 never preloads.
+- **Re-route at every phase boundary; a long session is not one task.** Fixing a bug, then redesigning the page, then auditing it are three capability classes, and the skill that governed turn 1 does not cover turn 30. When the work shifts (code → design → QA → content), run the shortlist again before the next edit. Long sessions fail this way: the opening request is routed correctly, then thirty turns later the design work has happened with no design skill loaded and the user has to ask for it. If you cannot name the skill currently governing the task, you have drifted — re-route before acting.
+- **A class of work has a standing skill even when the request looks like a one-off edit.** "Make it look better", "audit the UI", "review the design" are the design and QA classes, not ad-hoc tweaks: load the class skill FIRST (design → `impeccable` and its mandated two-agent critique + detector; visual/UI QA → `webapp-release-qa`), because those skills carry the procedure and the verification gates that stop the work from being a pile of guessed CSS changes. Reading the skill after the user complains about missing skills is a routing failure, not diligence.
 
 **Composition (multi-skill chains):** `decide` composes workflows, not single picks. Composition is demand-driven and tier-gated: Tier 1 never composes (0-1 skills, no chain); Tier 2 composes only what the implementation actually requires; Tier 3 may chain full workflows. Derive the chain from the actual request; never force steps the task doesn't need. Pre-load the next step only when the chain is active (Tier 2+, highly predictable, directly required); verify each step at the depth its tier demands (Tier 1/2: the affected behavior only), iterate per the Recovery ladder when verification fails. Standard chains:
 - Research: `web_search` → `firecrawl` leaves → verify + cite → summarize
@@ -67,14 +69,16 @@ Installed ≠ utilized. Match the request to a server before falling back to she
 | Cisco labs, IOS config, topology | `packet-tracer` | GUI names + CLI abbrevs |
 | Binary/APK/firmware reverse engineering | `rea` | open_binary first |
 | Audio analysis, SFX generation, mix critique | `earshot` | |
-| Browser-recorded UI flows, demo video | `demosmith`, `pagecast` | |
-| Roblox/Luau game dev | `roblox_studio` | Studio-under-Wine limits apply |
-| Figma → code | `figma-dev`, `flowbite` | |
+| Browser-recorded UI flows, demo video | `pagecast` | |
 | Market/ETF/macro/SEC/prediction data | `llmquant-data` | 0-credit research only |
-| Dependency graph, PR impact | `graphify` |
-| Group chat rooms (create/list) | `hermes-group-chat-rooms` — RPC is auth-gated; go through the storage layer | |
+| Isolated Docker execution, sandboxed agent code | `opensandbox` | the 4GB worker cgroup still applies outside the sandbox |
+| Binary/APK/firmware toolchain (Ghidra, jadx, apktool) | `craft-anything` | deep_mode must be on; always close `web-site-open` sessions |
+| Hosted browser automation, authenticated web agents | `tinyfish` | real browser profiles, no local Chromium |
+| Dependency/call graph, PR impact | `codegraph` | replaces the retired graphify route |
 
-Disabled servers (`21st`, `agentmemory`, `clawlink`, `figma`, `opendesign`, `stripe`, `twelve-data`, `vscode`, `artemis`) are NOT routes — do not plan around them.
+Group chat room operations use the `workflow/hermes-group-chat-rooms` skill (storage layer, auth-gated), not an MCP.
+
+Disabled servers (`21st`, `agentmemory`, `clawlink`, `demosmith`, `figma`, `figma-dev`, `flowbite`, `graphify`, `opendesign`, `roblox_studio`, `stripe`, `twelve-data`, `vscode`, `artemis`) are NOT routes — do not plan around them.
 
 ## Availability Check (Rule 3 — universal)
 
@@ -135,7 +139,7 @@ Durable user/context facts → `memory` tool (declarative, compact). Everything 
 
 ## Token Discipline (Rule 1)
 
-Reading code under `~/Documents/Projects/` → probe CodeGraph first (`mcp__codegraph__codegraph_explore` with `projectPath`, or CLI `codegraph query`). `read_file` is last resort for project code. Exception: `~/.hermes/` and `~/.config/` system/config files — no probe needed. Graphify MCP for structural graph questions. Discovery is indexed across the board: skills/references → `python3 ~/.hermes/scripts/lightrag_find.py "<query>"` or `reference_find.py`; past context → `session_search`. Prefer one targeted index query over broad grep/find sweeps — wandering search sessions cost more than the reads they avoid and make small tasks feel big.
+Reading code under `~/Documents/Projects/` → probe CodeGraph first (`mcp__codegraph__codegraph_explore` with `projectPath`, or CLI `codegraph query`). `read_file` is last resort for project code. Exception: `~/.hermes/` and `~/.config/` system/config files — no probe needed. CodeGraph MCP for structural graph questions. Discovery is indexed across the board: skills/references → `python3 ~/.hermes/scripts/lightrag_find.py "<query>"` or `reference_find.py`; past context → `session_search`. Prefer one targeted index query over broad grep/find sweeps — wandering search sessions cost more than the reads they avoid and make small tasks feel big.
 
 **RAG before skill_view (measurable, do this every session):** `lightrag_find.py` returns the top-5 skill *paths* in 0.3s for ~100 tokens; one full SKILL.md body costs 2K-6K tokens. Query the index first, then open only the one or two paths it names. Use `lightrag_hermes.py ask` for a semantic cross-skill question the path list cannot answer. This ordering is the single largest per-turn saving available, and the indexes are kept current automatically (cron `d41d3840aec4`, 03:00: CodeGraph sync/init → `index-skills` → orphan purge → state reconcile).
 

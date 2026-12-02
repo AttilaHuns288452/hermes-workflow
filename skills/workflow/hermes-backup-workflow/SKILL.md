@@ -94,8 +94,19 @@ Upload drops to 28.8s @ 17.8 MiB/s for a 505 MB file. The script now uses these 
 
 The Windows paths above describe the legacy machine. On Linux: home = `~/.hermes`,
 script = `~/.hermes/scripts/run-hermes-backup.py`, remote = `sabiniano_gdrive_crypt:`
-(files named `Hermes_Backup_<date>.zip.enc`), retention KEEP=1 (effective 2: prunes BEFORE
-upload, so KEEP=2 actually held 3 and blew the 15 GiB quota).
+(files named `Hermes_Backup_<date>.zip.enc`), retention KEEP=1 (effective 2: one previous
+plus the new archive). Pruning runs AFTER the new upload size-verifies, so a failed upload
+never leaves zero backups.
+
+**2026-12-02 fixes:** the ZIP step skipped every top-level dotfile, so `.env` and
+`.skills_prompt_snapshot.json` were staged but never archived (archives carried no
+credentials). The filter is gone and a coverage gate now fails the run if `.env`,
+config.yaml, state.db, profiles, skills, memories or cron are missing from the archive.
+`mcp-tokens/`, `gateway/`, `gateway-connections.json` and the LightRAG graph + KV stores
+(vectors excluded) are in BACKUP_ITEMS; the hot SQLite DBs use `sqlite3.Connection.backup`.
+`restore-hermes-backup.py` now lives in `~/.hermes/scripts/` and works against the crypt
+remote (rclone decrypts on read). The crypt key is NOT in the archive — that would be
+circular; keep `backup.key` offline.
 
 **Drive trash trap (root cause of `storageQuotaExceeded` loops):** `rclone deletefile`
 on Google Drive moves the file to TRASH and trashed files still count against quota.
@@ -200,7 +211,7 @@ The script:
 2. Creates a ZIP directly from source (no staging copy)
 3. Uses `ZIP_STORED` (no compression) for maximum speed
 4. Uploads to Google Drive
-5. Deletes old backups (keeps 5 most recent based on name sort order — does NOT detect failed 971-byte empty zips)
+5. Only after the upload size-verifies, deletes older backups with `--drive-use-trash=false` (keeps one previous + the new archive). Before uploading, the archive must pass `testzip` and a required-member coverage gate.
 
 ### B. Manual Backup
 

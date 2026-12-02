@@ -223,6 +223,27 @@ Conventions:
 - Pitfalls and lessons go in the skill itself — skills are the memory of the workflow.
 - Verify it loads: `hermes -z "Load the my-skill skill and summarize it"`.
 
+## 💾 Backup and Recovery
+
+The live install backs itself up daily at 02:00 to an encrypted rclone remote.
+
+- **Writer:** `scripts/run-hermes-backup.py`. Stages Hermes state, snapshots SQLite through
+  `sqlite3.Connection.backup`, zips, runs an integrity + required-member coverage gate,
+  encrypts via the `sabiniano_gdrive_crypt` rclone remote, verifies the remote size, then prunes.
+- **Coverage:** config, `.env`, auth, SOUL, skills, memories, plugins, scripts, cron, hooks,
+  kanban, gateway config, MCP OAuth tokens, all profiles (with their own state), the LightRAG
+  graph + KV stores, and a consistent `state.db` snapshot. Vector stores and `state-snapshots/`
+  are excluded: they are regenerable and previously blew the 15 GiB Drive quota.
+- **Retention:** one previous archive plus the new one. Deletion runs only after the new upload
+  verifies, and uses `--drive-use-trash=false` so Drive trash cannot hold quota hostage.
+- **Restore:** `python3 scripts/restore-hermes-backup.py --list`, then run it with no arguments
+  for the newest backup, or `--backup <name>`. It downloads through the crypt remote (rclone
+  decrypts on read), verifies the ZIP and required members, and extracts into `~/.hermes`.
+- **Key escrow:** the remote is unreadable without the crypt password. Keep `~/.hermes/backup.key`
+  and `rclone.conf` somewhere offline. An archive cannot escrow the key that decrypts it.
+
+Both scripts are stdlib-only and safe to run by hand.
+
 ## 🗂️ Project Structure
 
 ```text
