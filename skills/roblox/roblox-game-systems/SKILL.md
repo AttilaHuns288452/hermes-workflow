@@ -1,6 +1,6 @@
 ---
 name: roblox-game-systems
-description: Recipes for common systems built on server authority - currency service and leaderstats, XP/levels, round loops with intermission and teams, validated melee/ranged combat, inventory and tools, soft-currency shops, obby checkpoints, daily rewards, pets. Use when implementing or reviewing gameplay ...
+description: "Implement Roblox currency, XP, rounds, and teams."
 ---
 
 # Game systems recipes

@@ -10,6 +10,9 @@ A homepage serves multiple intents.
 A landing page wins one intent: **one offer → one audience → one primary action**.
 
 ## Before you design/write
+
+**Establish the design basis before writing a line.** A project directory can hold several conflicting design sources — a `DESIGN.md`, a live stylesheet, a mobile app-screen board, and a promo PDF — and they are different designs, not drafts of one. Each is internally consistent, so the wrong pick ships confidently and costs a full rebuild per correction. Confirm from what the user names, then prove it by sampling that artifact's own pixels and tokens; the repo's stylesheet is not evidence of the intended design when the brief points elsewhere.
+
 Gather (ask if missing):
 
 ### 1) Page purpose
@@ -192,6 +195,13 @@ Optional:
 - **Nav and footer links are the smallest tap targets on the page** — they inherit a ~20px line box. Give them `display:inline-flex; align-items:center; min-height:44px` or a mobile audit fails on the most-tapped controls.
 - **Entrance animations hide content from a full-page capture** — sections held at `opacity:0` until they intersect the viewport read as blank bands. Release the reveals before capturing, and never conclude an element is missing without reading its computed opacity and its position against the viewport height.
 - **A handful of real defects hides behind "the product render looks fine"** — for inline-SVG product visuals, verify the actual geometry against the object's real anatomy, and check that gradients are applied to `fill` on a non-degenerate shape rather than as a `stroke` on a perfectly vertical/horizontal line (a zero-width bbox paints nothing).
+- **An invented number beside a real photo destroys credibility faster than no number.** A spec readout (`82 cm tall`) sitting next to a caption that says "tabletop" contradicts itself, and a buyer only has to grep the source to catch it. Every dimension, price, percentage and compatibility claim must trace to the supplied source — grep the PDF/deck for it first, and if the source is silent, remove the figure rather than estimating. Absence statements are clutter too: if a cost or feature does not exist, delete its rows rather than adding "there is no X".
+- **Never fabricate the three things buyers look for.** Price, proof (testimonials, measured results, deployments) and compatibility specifics each need a fact only the owner has. Inventing one is a one-line credibility loss that no amount of design recovers. Ship the section that would HOLD the fact, state the honest model without a figure ("one-time cost, quoted per installation"), and surface the missing input to the owner as the blocker.
+- **A CTA must name what actually happens next.** "Check your risk" that lands on a sales form, and "Get the app" with no store link, both read as bait-and-switch at the highest-trust moment on the page. If the destination is a form, say so ("Get a quotation"); if the deliverable does not exist yet, do not promise it. Collapse competing CTAs to ONE filled primary, and demote the nav CTA and the hero's secondary to outlines/text links — two equal-weight buttons split the decision.
+- **Selling an inquiry, not a checkout.** When there is no verified price, stock, or payment path, the honest funnel ends in a quotation request — say so on the button and state the terms plainly once ("built to order; price and delivery confirmed in writing"). A fake Buy button is worse than no button.
+- **Answer the comparison the buyer is already making.** A challenger product must name the cheap alternative and say where it differs ("a dehumidifier dries when you switch it on; this one decides when to dry"). Omitting it does not avoid the comparison, it just leaves the buyer to resolve it alone — and usually against you.
+- **Repeat the differentiator, never the disclaimer.** State the business model (one-time, no subscription) once per page. The same reassurance in the hero, a pill, the offer card, and the footer reads as anxiety and cheapens the offer; keep the one placement nearest the price.
+- **Feature rows need a customer outcome in the heading, not a noun.** "Every number the risk engine needs" describes the engineering; "See which days caused the problem" describes the buyer's reason to care. Same content, different conversion rate.
 
 ---
 
@@ -213,6 +223,16 @@ Return:
 - Any proof (numbers/testimonials/logos)?
 - What’s the offer and risk reversal?
 - Where is traffic coming from?
+
+## Motion (when the page must feel premium)
+
+A promotional page that has to "make people curious" needs a motion SYSTEM, not
+scattered effects: one table of durations/easings, every animation doing a named
+job (orient, reveal, confirm, focus), and deliberate still bands so the visitor
+can actually read. Follow `references/motion-system.md` for the token spec, the
+pattern set that earns its place, the viewport-entry binding rule, the
+`prefers-reduced-motion` end-state requirement, and the before/after probes that
+prove a transition runs rather than merely existing in the CSS.
 
 ## Psychology review (after building)
 Once the page is written, load the `ux-psychology` skill and run it as a review layer: pull the 3-5 principles for a landing page (first impressions, anchoring, social proof, information scent), apply them to the actual markup and copy, and check the anti-pattern list.

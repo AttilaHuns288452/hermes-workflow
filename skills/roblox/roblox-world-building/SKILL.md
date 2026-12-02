@@ -1,6 +1,6 @@
 ---
 name: roblox-world-building
-description: Building worlds with code - parts, models and pivots, materials, Lighting (LightingStyle, Atmosphere, post-processing), day/night, Terrain API, in-game CSG and destruction (GeometryService Subtract/Union/Fragment), ProceduralModel, EditableMesh/EditableImage, particles/beams/trails/highlights. Us...
+description: "Build Roblox terrain, meshes, and visual effects."
 ---
 
 # World building with code

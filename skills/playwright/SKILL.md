@@ -136,6 +136,10 @@ Open only what you need:
 - CLI command reference: `references/cli.md`
 - Practical workflows and troubleshooting: `references/workflows.md`
 
+## Responsive website capture
+
+For requests to document an entire live website, use a dedicated Playwright capture script rather than a sequence of manual CLI screenshots. Discover routes and major sections first, then capture each route at desktop and mobile viewports, including full-page route shots and element-bounded shots for the main page. Before capturing below-fold content, walk the page through the viewport in several passes so scroll-triggered reveals and lazy-loaded media are materialized. Add a cache-busting query parameter per navigation and wait for the page's interactive media to settle. If a sticky header overlays element-bounded shots, temporarily hide it while capturing sections and restore it before the next route. Use a high-DPR mobile context when the user wants phone-quality evidence. Store the complete set in the user's requested folder, and verify the count, file dimensions, file sizes, and representative desktop/mobile images before reporting completion. See `references/responsive-capture.md` for the reusable recipe.
+
 ## Guardrails
 
 - Always snapshot before referencing element ids like `e12`.

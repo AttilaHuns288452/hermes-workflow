@@ -359,6 +359,12 @@ mcp__<server>__<tool>   # Specific MCP tool
 
 Use the `#` prefix in interactive mode to quickly add to memory: `# Always use 2-space indentation`.
 
+**`~/.claude/CLAUDE.md` is a protected agent-instruction file.** When Hermes' write tools refuse it,
+the approval prompt must be answered by the human: a timed-out prompt counts as *not consented*, and
+the write must not be retried through `terminal`, a heredoc, or an editor. Ask the user to approve it
+and write in the same turn. If it cannot be written, say so plainly — a file that does not exist is
+better than a refusal routed around.
+
 ## Interactive Session: Slash Commands
 
 ### Session & Context
@@ -704,6 +710,20 @@ Use `/context` in interactive mode to see a colored grid of context usage. Key t
 
 ## Cost & Performance Tips
 
+**Tool schemas are the real per-turn cost, not your instructions.** Every enabled MCP server's schemas
+are sent on EVERY request, byte-identical whatever the task, and the model pays for the declaration
+whether or not it calls the tool. Measured on a sibling agent: 928 tools = 346,555 tokens of a
+377,922-token turn (98%), against ~5.5k for system prompt plus conversation combined. Claude Code is
+cheap here only because it starts with zero MCP servers (`claude mcp list`) — the moment servers are
+added, run the size audit before adding one more. Sizing method: load the
+`skill-discovery-economy` skill and read its "auditing what an agent turn actually costs" reference.
+
+**Verify a cost claim by counting what is actually declared, not by reading config.** A flag that
+documents itself as filtering MCP tool prefixes (`--disallowedTools mcp__<server>__*`) left the
+declared tool count unchanged when measured; a config edit made by hand was reverted by a nightly sync
+job. The measurement is `tools/list` per server plus the provider's own `prompt_tokens` — never the
+change you believe you made.
+
 1. **Use `--max-turns`** in print mode to prevent runaway loops. Start with 5-10 for most tasks.
 2. **Use `--max-budget-usd`** for cost caps. Note: minimum ~$0.05 for system prompt cache creation.
 3. **Use `--effort low`** for simple tasks (faster, cheaper). `high` or `max` for complex reasoning.
@@ -762,7 +782,7 @@ subprocess.run(['claude', '-p', prompt, '--model', 'openai/gpt-6-luna',
 1. **Claude Code 2.1.311 puts environment context in a `{"role":"system"}` entry inside `messages`.** Anthropic tolerates it, CommandCode rejects it (`Invalid discriminator value. Expected 'user' | 'assistant' at messages.N.role`). `hooks.py` folds those entries into the top-level `system` field via `async_pre_call_hook`.
 2. **Provider plan gates surface as 403, not 404.** CommandCode returns `MODEL_NOT_IN_PLAN` for Claude models above the account tier; xKiro returns `permission_error` for `anthropic/*` unless the caller is Anthropic's own client (a bridge is not). Both are catalog-level, not code-level, failures.
 3. **Wallet-empty looks like a routing bug.** xKiro answers `402 Insufficient wallet balance` on every chat/completions model when the account has no balance and plan credits do not cover it. Probe the provider directly before touching the bridge.
-4. **`doesn't recognize the model ... assumes 200k tokens` is harmless** for names Claude Code has never seen; leave the conservative default rather than forcing `CLAUDE_CODE_MAX_CONTEXT_TOKENS` on models with smaller real windows.
+4. **`doesn't recognize the model ... assumes 200k tokens` — probe the real window before accepting it.** Claude Code falls back to 200k for any model id it does not ship, and the warning reads harmless while silently capping the session. Read the provider's actual limit (`GET /models` → `context_length`) and, when it is larger, set `CLAUDE_CODE_MAX_CONTEXT_TOKENS` in `~/.claude/settings.json` to that number; a gateway model reporting `1000000` was being run at 200k, i.e. 80% of the window thrown away. The symptom is not an error, it is premature compaction and sessions that run out of room early. Keep the 200k default only when the real window is unknown or genuinely ~200k.
 5. **Preserve `hasCompletedOnboarding: true` in `~/.claude.json`** or the first interactive launch shows the theme/login wizard instead of a session, even though `-p` runs fine.
 6. **Cloudflare 1010 kills bare-urllib probes** of these gateways. Send `User-Agent: claude-cli/2.1.311 (external, cli)` (or a browser UA) in any script that talks to them.
 7. **`~/.claude/settings.json` `env` beats process env.** Exporting `ANTHROPIC_BASE_URL` in the subprocess is not enough — the settings file wins, so sessions silently go to whatever it pins. Symptom: every model in a batch fails in 0.5s with `Invalid model name passed in model=<id>`, which is the *pinned* gateway rejecting a name it has never heard of. Pass `--settings <json with the env you want>` for any non-default route.

@@ -44,6 +44,8 @@ Read-only subagents (exploration/planning/review) get read-only instructions ver
 
 When children work in ONE shared project directory rather than isolated workspaces, each brief carries an explicit writable-path manifest and no two live children may own overlapping paths. Re-owning files a previous child is still writing silently overwrites verified work mid-run; check for live writers before reassigning shared paths, and serialize the children instead when the work is inherently one pipeline (one scene, one renderer, one manifest). In shared-tree UI waves keep children patch-only (edit files; no builds, no browsers, no commits) and let the parent own build + QA + commit centrally: parallel children driving browsers against one dev server collide, and each redundant build burns minutes of the wall clock the fan-out exists to save. When children must capture screenshots (visual polish loops), give each its own dev-server port — a shared server makes `networkidle` waits flake for every consumer of it, including the parent's own QA runs. Likewise, when a child must build to verify its own work, give it a private `--outDir` (e.g. `/tmp/<child>`): a shared build output is emptied and rewritten by a sibling mid-run, and every consumer then QA's half-written bundles. When one feature must land in several repo variants (a mock/demo build and a production build of the same product), dispatch one child per variant, put that variant's architecture contract in its brief (data layer, allowed dependencies, what must NOT be ported from the other variant), and give schema/migration work its own child so no frontend brief also owns database changes.
 
+**A responsive/layout correction wave is ONE writer, not a fan-out.** Fixes bound by a shared breakpoint, container, or grid system (hero stacking rules, page shells, a shared card anatomy) cannot be split by file: two children will each pick a different breakpoint or gutter for the same section and the merged result oscillates between the two, which the user then reports as "still broken". Dispatch a single bounded implementer that owns the whole correction set, or split by ROUTE families that share no layout tokens. Reserve fan-out for genuinely independent units (docs, SEO metadata, one page's content), and only after the shared layout contract is settled.
+
 ### Shared-Tree Integration Gate
 
 Concurrent children editing one tree invalidate each other's test counts: a child's "N/N pass" is a snapshot of a tree its siblings were still writing, and children will report failures that belong to a sibling's in-flight files. Only the parent's full-suite run on the merged tree is authoritative — run it before every commit and report that number, never a child's. Commit each verified integrated wave so the next wave (or a replacement child) diffs against a clean baseline; unattributed WIP in `git status` makes children misattribute ownership and skip work as "not mine". While other children are still live, stage with explicit pathspec exclusions (`git add -A -- ':!path'`) so a running child's half-finished edits never ride into a verified wave commit. On long multi-session waves, leave a CHECKPOINT.md with resume steps at each committed boundary so an interrupted run resumes from verified state instead of re-deriving it.
@@ -86,6 +88,31 @@ After an unexpected termination, reconstruct state from artifacts before believi
 Corollary: an iteration-budget kill on a broad task is a signal to narrow the card, not to re-dispatch it unchanged. The retry burns the same budget on the same scope.
 
 Before re-dispatching a BLOCKED card, check whether the work already landed: an iteration-budget kill usually means the worker finished the edits and stopped before the completion call. Grep for the expected fix, run that repo's suite, then close the card with the evidence (`hermes kanban complete <id> --result "..."`) instead of reopening it. Reopen only what the tree proves is missing, and re-scope it smaller than the run that died.
+
+## Re-dispatch after mid-task failure
+
+### A child that will not converge needs a stop-and-deliver steer
+
+Read-only children (audits, reviews, critiques) do not know when to stop researching. A review brief with no output boundary runs until something kills it: 20-25 minutes of screenshots, CodeGraph queries and vision passes, still gathering while the parent waits. Poll `delegate_task(action='list')` for `running_seconds` and tail the live transcript: if it is still collecting evidence well past the point where conclusions were possible, steer it to deliver.
+
+```
+delegate_task(action='steer', subagent_id=..., message=
+  "STOP NOW and deliver. Do not start any new file, do not run more
+   screenshots. 1) make the build pass with what is on disk. 2) Reply with
+   your report: findings, evidence, and what you refused or skipped.
+   3) If anything is half-applied, name the file. Partial work reported
+   honestly is useful; more research is not.")
+```
+
+Then carry on with work that does not depend on it — do not block on the child, and do not poll its transcript in a loop.
+
+**Budget read-only children in the brief itself.** A review brief that names a maximum ("max 900 words, no new screenshots after N") converges; one that says "be thorough" does not. A child used purely for its FINDINGS is worth a tight cap — it is cheaper to run a second focused pass than to wait out a wandering first one.
+
+### A child refusing to edit because another is writing is CORRECT
+
+When two children touch one tree, a child that discovers a concurrent writer and declines to patch that file ("patching a file while a concurrent writer owns it is how you lose both changes") has done the right thing, even though its report reads as failure ("I changed no product source").
+
+Recognise that shape and act on its FINDINGS instead: such a report is usually packed with measured evidence (overflow px, font sizes, decode results) gathered without a single write, and the parent can apply the fix safely once the other writer lands. Never re-dispatch the refusing child to "actually do it" while a sibling still writes the same path — that converts a correct refusal into the collision it avoided.
 
 ## Re-dispatch after mid-task failure
 

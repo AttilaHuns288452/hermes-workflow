@@ -1,6 +1,6 @@
 ---
 name: roblox-ui
-description: Responsive cross-platform UI - ScreenGui and safe areas (ScreenInsets), Scale vs Offset, UIListLayout flex/UIFlexItem, constraints, StyleSheets/tokens/themes, RichText, gamepad/touch navigation, UIDragDetector, CanvasGroup, tweens, BillboardGui/SurfaceGui, React-lua/Fusion/Vide. Use when building...
+description: "Build responsive Roblox UI with ScreenGui and layouts."
 ---
 
 # Roblox UI

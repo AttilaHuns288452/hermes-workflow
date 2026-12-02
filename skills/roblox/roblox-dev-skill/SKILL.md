@@ -1,6 +1,6 @@
 ---
 name: roblox-dev-skill
-description: "> Verified, current Roblox and Luau knowledge for writing, reviewing and debugging Roblox game code. Use it for ANY task that involves Roblox, Luau or Roblox Studio, even a quick question or a one-line snippet: scripts and modules, RemoteEvents, DataStores and ProfileStore, ProcessReceipt and mon"
+description: "Write, review, and debug Roblox and Luau game code."
 ---
 
 

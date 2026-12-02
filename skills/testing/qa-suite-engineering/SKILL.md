@@ -112,6 +112,8 @@ actually run; list what was not exercised. Every count in the report ('N/N
   share, vote, or visibility feature. Drive the gate as its own asserted step
   through the approving role's real UI — it doubles as coverage of the
   moderation flow.
+- **A check can encode a page fact that the redesign invalidated.** 'This element is far below the fold, so it must still be unrevealed after N ms' or 'this section is `#features`' stops being true when the layout or route changes; the check then FAILs against a correct page. When a harness failure is confined to a PREMISE-shaped assertion (fold position, route id, section nesting) while the behaviour it means to protect still measures correct, fix the harness and say so — do not edit product code to satisfy a stale premise, and do not delete the check either: restate it against the fact that is actually invariant (the value/target is explicit, the animation is monotonic). Adjudicate by dumping the current route, the element's rect relative to the fold, and the computed value in the FAIL detail so check-vs-product is one look.
+- Every gate number in a report is computed from the run's own output — including harness self-checks. A gate suite that reports `0 failed` only after its stale selectors were repaired is evidence about the CURRENT page, so rerun it to green rather than reporting the earlier FAIL as a product defect.
 - A QA probe that intentionally forces a failure (bad fetch, forced error state) must clear or exclude the error log it deliberately triggers before the suite's final zero-page-errors gate — otherwise the gate fails on the harness's own fixture.
 
 ## Fixtures and isolation
@@ -255,7 +257,8 @@ actually run; list what was not exercised. Every count in the report ('N/N
 ## Execution workflow
 
 - Parameterize the base URL (QA_BASE): same suites run against local preview
-  AND the deployed site. Deployed runs are the real verification. Check each suite's DEFAULT base first — a suite defaulting to the production URL silently tests the deployed build instead of  your working tree.
+  AND the deployed site. **Normalize the base once** — `const BASE = (argv[2] || default).replace(/\/$/, '')` — because a route join of `base + '/features'` against a base ending in `/` yields `//features`, which resolves to a different (or nonexistent) route and reports every check on that page as a missing-element FAIL. A whole page's worth of failures on ONE route while sibling routes pass is a URL-join bug before it is a product bug: print the final `goto` URL.
+  Deployed runs are the real verification. Check each suite's DEFAULT base first — a suite defaulting to the production URL silently tests the deployed build instead of your working tree.
 - **When a route shift moves the screen under test** (a landing page takes
   `/`, the app moves under `/app`, a legacy surface takes a prefix), re-point
   every suite's `goto` in the same commit that moves it. The stale entry URL
@@ -289,6 +292,7 @@ claiming green or committing.
   put shared credentials in the project's gitignored env file and put a load
   command in the brief (`export $(grep KEY .env.local)`); never paste secret
   values into briefs or steering text.
+- **Never measure a tree that something else is still writing.** A delegated agent mid-patch produces phantom results that read exactly like product failures: a per-item loop reports the items it happened to sample BEFORE the write as correct and every item after it as zero/blank, and a rerun minutes later flips them green with no code change. Before trusting a probe run, check for a live writer (the child's process/log is still moving, `git status` shows files changing between two reads), then re-run on a stable tree; if the tree moved under the first run, report that run as INVALID rather than as a partial pass.
 - Never run two suites concurrently against one shared database — nor alongside
   subagent workers mutating that same database — because cleanup helpers delete
   each other's fixtures mid-test; treat a batch-only failure as interference

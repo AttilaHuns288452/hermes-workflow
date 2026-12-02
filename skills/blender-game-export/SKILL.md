@@ -28,6 +28,7 @@ When it returns, inspect the target and compare a genuine current preview, prior
 3. Set budgets from actual target constraints rather than universal polygon limits.
 4. Create an export copy or isolate selection; preserve editable source.
 5. Normalize units, orientation, pivots and transforms intentionally.
+   **Orientation is where glTF exports go wrong, and the file is the only witness.** `export_yup=True` already converts Blender Z-up to glTF Y-up; adding your own rotation on top double-applies it and the asset ships inverted. Bake the intended orientation into the geometry (`transform_apply`) so the export carries **zero rotation nodes**, and delete the `root` empty that Blender's glTF importer created (unparent the parts first) — otherwise every node inherits a rotation you never wrote. If the tall axis exports as Z, rotate the parts to Blender `+Z` and apply, because `export_yup` maps `(x,y,z)` → `(x, z, -y)`.
 6. Adapt materials and texture channels to supported target features.
 7. Prepare requested clips, collision proxies and LODs with explicit naming.
 8. Export only scoped content to a fresh output path.
@@ -46,3 +47,27 @@ Provide editable source and requested outputs, relevant settings/seed/version, o
 For glTF in a multi-scene file, use both selected-object and active-scene export scoping; verify the reimported object set. Parent skinned meshes to their armature while preserving world transforms before exporting, and review the exporter warnings.
 
 Compare animation duration in seconds as well as clip names: reimport into a different scene FPS can change frame numbers while preserving timing. Distinguish imported scene meshes from auxiliary bone display shapes. Normalize the intended skinned-mesh origin to the rig root before export if the destination bakes mesh transforms.
+
+## Verifying an export you cannot see
+
+Bounding boxes computed from glTF **accessors alone are wrong**: accessor `min`/`max` are in mesh-local space and ignore each node's `translation`. Sum them before judging orientation, size or pivot — a model can report its tall axis on the wrong axis purely from this mistake. Read the JSON chunk directly:
+
+```python
+import json, struct
+with open(path, 'rb') as f: d = f.read()
+clen, _ = struct.unpack('<I4s', d[12:20]); j = json.loads(d[20:20+clen]); acc = j['accessors']
+lo, hi = [1e9]*3, [-1e9]*3
+for n in j['nodes']:
+    if 'mesh' not in n: continue
+    T = n.get('translation', [0, 0, 0])
+    for p in j['meshes'][n['mesh']]['primitives']:
+        a = acc[p['attributes']['POSITION']]
+        for i in range(3):
+            lo[i] = min(lo[i], a['min'][i] + T[i]); hi[i] = max(hi[i], a['max'][i] + T[i])
+print([round(hi[i]-lo[i], 3) for i in range(3)], 'base Y', round(lo[1], 3))
+print('rotation nodes:', [(n.get('name'), n.get('rotation')) for n in j['nodes'] if n.get('rotation')])
+```
+
+Assert all three before shipping: tall axis is the destination's up-axis, the base sits at `0`, and there are no rotation nodes. A render cannot tell you this — white-on-white, wrong exposure and an unfavourable camera all make a broken transform and a correct one look different from "fine", and a headless render that comes out blank is usually a framing/clip error rather than missing geometry. Prefer the numbers, then one image.
+
+**Trace a blank render before concluding the export is empty.** A render whose dominant colour covers ~100% of the frame and has only single-digit distinct colours is a camera/framing fault: compute the radius from the model's real bounding box, not from the *scene's* box (a room floor or a stray far-away part inflates it by metres and pushes the subject to a few pixels). Check total vertex count and `hide_render` first, then framing.

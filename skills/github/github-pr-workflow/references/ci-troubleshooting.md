@@ -150,6 +150,30 @@ personal access token`, and the browser profile may be signed out, so there is n
 agent-side fix). A green local reproduction plus an open, mergeable PR is the
 deliverable.
 
+**Turn the red X off rather than letting it lie.** Once the user has decided not to
+attach a payment method, a permanently-failing workflow keeps reporting a failure that
+has nothing to do with the code, and every future session has to re-explain it:
+
+```bash
+gh workflow disable public-quality.yml -R $OWNER/$REPO
+gh workflow list --all          # expect: <name>  disabled_manually
+```
+
+Only do this after a local gate covers the same checks on every push (see
+`development/git-repo-hygiene` — the executable pre-push hook), otherwise disabling the
+workflow removes the only gate there was. Re-enable with `gh workflow enable <file>` the
+moment a billing record exists; the YAML stays in the repo either way, so nothing is lost
+and CI comes back without a commit. Also verify the *other* workflows still run — a
+billing lock hits case-by-case: repo Pages deploys kept succeeding on the same repos
+where `public-quality` never started, so do not assume every workflow is down.
+
+**"Billing issue" does not mean money is owed.** Read the metered-vs-included figures
+before telling the user they have an unpaid bill: gross metered `$0.11` fully offset by
+`$0.11` of included usage with `Next payment due: -` is a zero-balance account being
+asked for a payment method, not a debt. The lock fires on a metered account with no
+payment method on file even when the amount due is nothing. Say that precisely, and
+correct yourself plainly if an earlier answer over-claimed a card problem.
+
 ---
 
 ### Permission / Auth Failures

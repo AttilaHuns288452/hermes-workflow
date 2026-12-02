@@ -1,6 +1,6 @@
 ---
 name: roblox-open-cloud
-description: Open Cloud REST APIs and HttpService - API keys/OAuth, v2 patterns, data/memory stores from outside, publishMessage, place publishing, server restarts, Luau execution, bans, configs/experiments, notifications, webhooks with roblox-signature verification, rate limits, Secrets. Use when building ex...
+description: "Call Roblox Open Cloud APIs and HttpService."
 ---
 
 # Roblox Open Cloud and HttpService

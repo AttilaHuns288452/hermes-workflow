@@ -54,6 +54,21 @@ for r in rows:
 
 The dominant bucket is the diagnosis. `already in position` dominating is not a gate problem — it is an *exit* problem (step 3).
 
+**Then read the notes as claims, not as verdicts.** A note that quotes a threshold
+is asserting the row failed it — verify the arithmetic, because the comparison
+itself may be wrong. Measured: eight consecutive days of `ABSTAIN` reading
+`SELECTIVE requires edge >= 0.00200` on rows whose edge was −0.0137 and −0.0133,
+i.e. 6.8x and 6.7x ABOVE the bar. The gate compared a signed edge to a positive
+constant, so it rejected every short by construction. Two habits: recompute
+`abs(edge)` for every ABSTAIN row whose note names a numeric threshold, and treat
+"all rejects point the same direction" (here: only ever shorts) as a sign that a
+comparison, not a signal, is doing the rejecting.
+
+A bucket count of zero on a side that should exist is equally telling. If the
+ledger contains no `SHORT` rows at all, check that the SELL branch can *open* a
+position rather than only close one — an action that means "close" everywhere
+will silently discard every short signal.
+
 ## Step 3 — is there any exit at all
 
 ```bash

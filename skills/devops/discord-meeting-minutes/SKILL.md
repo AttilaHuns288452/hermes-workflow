@@ -113,11 +113,50 @@ Patch 9 makes a silent auto-joined meeting record every speaker, and accumulates
 
 If teammates still do not appear, confirm the identity exists at all: `grep -oE 'Voice state: .*' gateway.log` will list joiners, while `[VoiceCapture] utterances` increments only when someone actually speaks.
 
-### 10. Voice key-rotation fix — OBSOLETE (do not apply)
+### 10. Minutes FORMAT — the leader's template, never a transcript dump (adapter.py) — patches 10-11
+
+The bot must post **MINUTES OF MEETING**, not `## Meeting Transcript`. The template lives at `~/.hermes/minutes_template.md` (edit the file; no code change) and `hermes update` does not touch it:
+
+```
+MINUTES OF MEETING
+
+Date: {date}
+Time Started: {time_started}
+Time Ended: {time_ended}
+
+Members Present:
+1. Surname, Given Name M.
+
+Member/s Absent:
+NO MEMBERS IS ABSENT
+
+Agendas:
+1. <agenda item>: discussion, decision, vote result
+
+Adjournment:
+The meeting was adjourned at {time_ended}.
+
+Next Meeting
+Date & Time: TBA
+Location/Platform: Online, Discord Channel
+Topic: TBA
+```
+
+Flow: `_auto_join_meeting` stamps `_meeting_started` → `_post_meeting_summary` builds a prompt from the template (placeholders filled from the wall clock, speaker labels resolved to display names) + REASON-don't-copy rules + the transcript as SOURCE MATERIAL → fires `_voice_input_callback`, so the **agent writes the minutes** and its reply lands in the minutes channel. `_format_duration` gives the `(duration: 18m 42s)` header line.
+
+Two traps, both already patched:
+1. **Presence-auth self-block**: discard the guild from `_auto_voice_guilds` BEFORE firing the callback, or `run_voice`'s silent branch accumulates the prompt as just another transcript line and the agent never answers.
+2. **Echo duplication**: `_handle_voice_channel_input` echoes every transcript into the channel, so the whole template would print once as the prompt and again as the answer. Patch 11 skips the echo when the text contains `Write the official minutes of the meeting`.
+
+Empty meetings post `_(No speech was captured in this meeting, so there are no minutes.)_` instead of silence.
+
+Inspect the exact prompt any time: `python3 ~/.hermes/scripts/show_minutes_prompt.py` (sample) or `--live` (last meeting's real lines). Installer: `minutes_template_flow.py`; echo guard: `suppress_minutes_echo.py`; both wired into `ensure_meeting_patches.py`.
+
+### 11. Voice key-rotation fix — OBSOLETE (do not apply)
 
 Upstream `VoiceReceiver` now re-resolves credentials at runtime (`_resolve_credentials`, invoked on every session description, DAVE epoch prepare, membership change, or decrypt-failure streak). The old patch is unnecessary; `~/.hermes/patches-discord-voice-key-rotation.patch` no longer applies to current upstream and would break the read-only `_secret_key` property. Verified 2026-10-08.
 
-### 11. STT Model Setup
+### 12. STT Model Setup
 
 **The local backend must exist in the environment the gateway actually boots from.** Since Hermes moved to PM-managed 
 ```yaml
@@ -194,7 +233,7 @@ Transcripts were collected but nothing posted; log shows `[AutoVoice] No minutes
 
 If the script reports "end state incomplete", the upstream anchors drifted — update the anchors in `ensure_meeting_patches.py` from the patch text below, then re-run.
 
-Current managed set: patches 1-5 (adapter + run_voice), patch 6 (post-restart rejoin), patch 7 (capture instrumentation), patch 8 (empty-room poll), plus an STT availability check that reinstalls `stt-whisper` when the boot environment lost it. Each has a self-check script next to it (`test_meeting_rejoin.py`, `test_capture_health.py`, `test_empty_room_poll.py`) and the live proof lives in `~/.hermes/scripts/verify_meeting_bot.py` / `probe_capture_now.py`.
+Current managed set (12 patches + STT check): 1-5 (adapter + run_voice), 6 (post-restart rejoin), 7 (capture instrumentation), 8 (empty-room poll), 9 (whole-room recording), 10 (minutes template), 11 (minutes echo guard). Behavioural checks are INLINED — `python3 ~/.hermes/scripts/ensure_meeting_patches.py --selftest` runs 5/5. Do not rely on sibling `test_*.py` files in `~/.hermes/scripts`: they keep disappearing (same trap noted in `discovery_refresh.py`), which is exactly why the checks moved inline.
 
 **This skill's patch list is the spec; the repair script must install and check every patch documented here.** When adding a patch section to this skill, extend `ensure_meeting_patches.py`'s `check_patches()` and `reapply_patches()` in the same change — a documented-but-unmanaged patch dies silently on the next update.
 

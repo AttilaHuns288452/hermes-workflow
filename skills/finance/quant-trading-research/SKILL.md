@@ -406,6 +406,26 @@ scoring code, replication rule and the lift test: `references/self-learning-audi
     regime turns. Before proposing a wider universe, check each candidate's bars
     (`>900` for a 4-year model); thin or delisted symbols silently produce NaN
     features that surface as "cannot size -> no entry" and read like model caution.
+22. **Every gate threshold on `expected_edge` must compare MAGNITUDE, because a
+    short's edge is negative.** `edge < 2*MIN_EDGE` is true for every short no
+    matter how strong, so a health/quality gate written that way vetoes 100% of
+    the short side and logs a plausible-looking `ABSTAIN` while doing it. Measured:
+    a −0.0137 edge refused by a 0.002 bar — 6.8x stronger than the gate claimed to
+    require — for eight straight days of `HOLD`/`ABSTAIN` and zero trades. The
+    same family: `max(edge, 0)` in Kelly-style sizing sizes every short to zero,
+    and `if edge > threshold` in a quality filter admits longs only. Sweep every
+    `edge <`, `edge >=` and `max(edge` and ask what the line does when the sign
+    flips; use `abs(edge)`. Assert it structurally — one test that greps the gate
+    line for `abs(` catches reinjection after any refactor.
+    
+    **Treat a gate's own refusal note as a testable claim.** When a note says
+    "requires edge >= X", recompute that row's edge: a message quoting a
+    threshold the signal actually clears is a comparison bug, not a marginal
+    signal. This is the second bug of the same family as SELL-never-opens-a-short,
+    and it hid the same way — an ABSTAIN row looks like the model being cautious,
+    never like broken code. Fix the reachable path; document a dormant copy of the
+    same bug (a branch no caller exercises, e.g. sizing called without `edge=`) in
+    the source rather than changing untested behaviour blind.
 
 ## A daily cron on a desktop is not a daily job
 

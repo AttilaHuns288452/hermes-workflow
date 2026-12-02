@@ -1,6 +1,6 @@
 ---
 name: roblox-analytics-liveops
-description: Analytics and live ops - AnalyticsService economy/funnel/onboarding/progression/custom events, player segments, experience configs via ConfigService, A/B experiments, badges, experience notifications, timed events, daily rewards, season passes. Use when instrumenting a game, tuning economy or onb...
+description: "Instrument Roblox analytics, funnels, and live ops."
 ---
 
 # Analytics and live operations

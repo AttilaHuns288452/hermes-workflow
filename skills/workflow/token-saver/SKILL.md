@@ -43,6 +43,16 @@ CodeGraph answers *where is this code*, LightRAG answers *which skill covers thi
 `session_search` answers *did we already do this*. Probe all three before
 re-deriving anything from scratch. Freshness is automatic (cron `d41d3840aec4`, 03:00).
 
+**Two separate skill indexes, two separate rebuilds — one does not refresh the other.**
+`lightrag_hermes.py index-skills` updates the LightRAG semantic store;
+`lightrag_build_index.py` rebuilds the BM25 file at
+`~/.hermes/lightrag_index/skill_index.json` that `lightrag_find.py` actually reads.
+Run only the first and a brand-new skill stays absent from every `lightrag_find`
+result while the semantic store already holds it — the symptom is "I just installed
+this and search cannot find it". Also note the BM25 builder globs `SKILL.md` only, so
+reference files never appear there; a reference-heavy skill must carry its vocabulary
+in frontmatter `triggers:` (2x weighted) to win a query its body does not mention.
+
 ---
 
 When you need to understand any code in `~/Documents/Projects/`:
@@ -140,12 +150,27 @@ When the question is "are we saving tokens", separate the three costs, because t
 Measure, do not estimate:
 
 ```bash
-# rendered catalog, exactly as the prompt renders it
+# rendered catalog, exactly as the prompt renders it (no-arg call = full toolset)
 cd ~/.hermes/hermes-agent && python3 -c "
-import sys; sys.path.insert(0,'.')
+import os, sys, re, json
+for k in ('PYTHONHOME','PYTHONPATH','VIRTUAL_ENV'): os.environ.pop(k, None)   # wrong interpreter otherwise
+sys.path.insert(0,'.')
 from agent import prompt_builder as pb
-t = pb.build_skills_system_prompt(available_tools={'skill_view','skill_manage','skills_list','terminal','web_search'})
-print(f'catalog: {len(t)//4:,} tok, {t.count(chr(10)+\"  - \")} rows')"
+t = pb.build_skills_system_prompt()
+rows = [l for l in t.split(chr(10)) if re.match(r'^\s+- [A-Za-z0-9_.:/-]+: ', l)]
+names = [re.match(r'^\s+- ([A-Za-z0-9_.:/-]+): ', r).group(1) for r in rows]
+print(f'catalog: {len(t)//4:,} tok, {len(rows)} rows, {len(t)//max(1,len(rows))} tok/row')
+json.dump(names, open('/tmp/rendered_names.json','w'))"
+
+# then: archived / never-used rows still paying rent
+python3 -c "
+import json, os
+u = json.load(open(os.path.expanduser('~/.hermes/skills/.usage.json')))
+n = json.load(open('/tmp/rendered_names.json'))
+k = lambda s: s.split('/')[-1]
+arch = [s for s in n if k(s) in u and u[k(s)].get('state') != 'active']
+zero = [s for s in n if k(s) in u and not u[k(s)].get('use_count') and not u[k(s)].get('view_count')]
+print(f'rendered {len(n)} | archived-but-rendering {len(arch)} | zero-usage {len(zero)} | untracked {sum(1 for s in n if k(s) not in u)}')"
 
 # fixed text files injected every turn
 wc -c ~/.hermes/memories/MEMORY.md ~/.hermes/SOUL.md ~/.hermes/memories/USER.md
@@ -159,7 +184,6 @@ sqlite3 ~/.hermes/state.db "SELECT sum(input_tokens), sum(cache_read_tokens) FRO
 **MEMORY.md can silently outgrow the whole skills catalog.** It is injected whole every turn with no truncation pressure, so it grows unbounded while the catalog self-limits via truncated descriptions. Check its size before blaming the catalog.
 
 ## Usage evidence: use the telemetry file, never a grep over messages
-
 Before disabling/archiving skills to save tokens, get the authoritative usage data:
 
 ```bash
@@ -167,6 +191,17 @@ python3 -c "import json,os;d=json.load(open(os.path.expanduser('~/.hermes/skills
 ```
 
 Each entry carries `view_count`, `use_count`, `pinned`, `state`. Skills under `skills.external_dirs` have NO telemetry — they are untracked, not unused; never treat a missing record as zero usage.
+
+**Roughly half the catalog is untracked, and archived rows never leave.** Measured
+on 894 rendered rows: 507 had no `.usage.json` entry at all, 71 were genuinely
+zero-usage, and 53 were `state != active` yet still rendering. Two rules follow:
+
+- A usage-driven prune can only ever reach the local half. For `external_dirs`
+  skills the archive decision has to come from the source tree, not telemetry.
+- **Archived skills still render.** `prompt_builder` has zero references to
+  `archived`, so retiring a skill changes nothing in the prompt. Diff the rendered
+  names against `.usage.json` states to size the leak (53 rows ≈ 1,060 tok/turn of
+  retired skills) — the fix is deleting the directory, not archiving it.
 
 `hermes config set skills.disabled '[...]'` prints `⚠ 'skills.disabled' is not a recognized config key — it was saved anyway` — this warning is WRONG and the key does work: `agent.skill_utils.get_disabled_skill_names()` reads `skills.disabled` (global list) and `skills.platform_disabled` without any schema registration. Verify a config edit by exercising the reader (`python3 -c "from agent.skill_utils import get_disabled_skill_names; print(get_disabled_skill_names())"` from `~/.hermes/hermes-agent`), never by trusting that warning. The same pattern applies to any block the CLI did not know about at release: it round-trips the YAML regardless.
 
@@ -193,9 +228,25 @@ loadable. But it is not independently reachable — it only activates when
 `CODING_TOOLSET`. Turning it on to slim the catalog is not a pure catalog change; budget
 for the tool regression or leave the catalog alone.
 
-Measured cost of the levers (865-row catalog): demoting 8 categories = ~2,838 tok;
-disabling all 74 never-used tracked skills = only ~1,314 tok. Neither is worth a
-capability loss. **The catalog is usually not the win — MEMORY.md is.**
+Measured cost of the levers on the live 894-row / 18,144-tok catalog:
+
+| Lever | Saves | Cost |
+|---|---|---|
+| `compact_categories` (all 18 non-coding categories) | 1,457 tok (8%) | collapses the toolset too (focus mode) |
+| drop the 105 never-used-or-archived rows | 2,100 tok (12%) | irreversible for the local half |
+| names-only for ALL rows (renderer patch) | **13,268 tok (73%)** | descriptions gone, every name still loads |
+
+**Row count is the only lever; row text is already minimal.** The renderer truncates
+every description, so a row averages 80 chars / 20 tok and rewording saves exactly
+zero. Any "write shorter descriptions" plan is dead on arrival: count rows, not words.
+
+The 73% lever is `_render_skills_index`'s own names-only path — it demotes whole
+categories to one line per name and the code comment is explicit that entries are
+NEVER dropped ("pruning caused silent capability loss"). It is only gated by a
+hardcoded 18-category denylist plus the focus-mode check, so reaching all 894 rows
+means patching the renderer, not flipping config. Any such patch must land in
+`ensure_agent_patches.py` with an end-state-verified guard test, or `hermes update`
+reverts it and the catalog silently regrows.
 
 ## What each layer does NOT cover (probe-verified, not assumed)
 

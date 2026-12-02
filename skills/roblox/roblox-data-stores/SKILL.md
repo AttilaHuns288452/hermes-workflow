@@ -1,6 +1,6 @@
 ---
 name: roblox-data-stores
-description: Persistence and cross-server data - DataStoreService (UpdateAsync, retries, budgets, limits), session locking with ProfileStore, schema migrations, OrderedDataStore leaderboards, MemoryStore queues/sorted maps/hash maps, MessagingService, right-to-be-forgotten. Use when saving player data, buildi...
+description: "Persist player data with DataStores and session locks."
 ---
 
 # Roblox data stores and cloud services

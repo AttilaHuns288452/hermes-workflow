@@ -1,6 +1,6 @@
 ---
 name: roblox-luau
-description: Modern, type-safe Luau for Roblox, covering --!strict and the new type solver, generics, string interpolation, if-expressions, task library, require-by-string, module/OOP patterns, error handling with retries, buffer/vector, and legacy APIs to avoid. Use when writing, refactoring, or explaining a...
+description: "Write type-safe Luau for Roblox games."
 ---
 
 # Modern Luau for Roblox

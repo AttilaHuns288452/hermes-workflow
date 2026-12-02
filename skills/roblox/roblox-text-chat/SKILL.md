@@ -1,6 +1,6 @@
 ---
 name: roblox-text-chat
-description: Chat and text safety - TextChatService (channels, SendAsync, ShouldDeliverCallback, OnIncomingMessage, commands, bubbles, custom UI, platform-integrated chat and TextChannelWindow migration due May 2027), mandatory TextService filtering of any player-authored text, rate limits, privacy checks, Po...
+description: "Add Roblox text chat with filters and moderation."
 ---
 
 # Chat and text safety

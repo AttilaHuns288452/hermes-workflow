@@ -105,10 +105,26 @@ bot that logged signals for weeks while executing nothing.
    throughput. Enabling shorts is a code change, not a flag: the ledger needs
    distinct verbs (BUY/SELL open+close long, SHORT/COVER open+close short) or a
    restart cannot tell "SELL that closed a long" from "SELL that opened a
-   short" and silently forgets or duplicates every short. Route both directions
+   short and silently forgets or duplicates every short. Route both directions
    through the SAME gate function so a short can never take a weaker path into
    the market, and invert P&L/MTM from the stored direction rather than at each
    call site.
+
+   **Sharing the gate function is not enough — every threshold inside it must
+   compare MAGNITUDE.** A short's edge is negative, so `edge < 2*MIN_EDGE` is
+   always true for a short and the gate vetoes every one of them however strong
+   the signal. Measured: a −0.0137 edge refused by a 0.002 bar (6.8x stronger
+   than the gate claimed to require) and the bot logged a plausible-looking
+   ABSTAIN for eight straight days. Same family: `max(edge, 0)` in Kelly-style
+   sizing sizes every short to zero. Sweep every `edge <`, `edge >=`, `max(edge`
+   and ask what the line does when the sign flips; use `abs(edge)` everywhere.
+   Assert it structurally — a test that greps the gate line for `abs(` is one
+   line and catches reinjection. Then treat a gate's own ABSTAIN note as a
+   testable claim: when it says "requires edge >= X", recompute that row's edge,
+   because a message quoting a threshold the signal actually clears is a
+   comparison bug, not a marginal signal. A dormant copy of the bug in an
+   unreached branch (sizing called without `edge=`) gets documented, not fixed
+   blind.
 8. **A daily cron on a desktop is not a daily job.** `5 8 * * *` does not fire
    late: if the machine is off or asleep at that minute the day is silently
    skipped, and `anacron` does not cover user crontabs. On a desktop that is off
@@ -175,9 +191,11 @@ selection loop; calling it learning is how "self-improving" gets faked. Verify
 the claim by grepping for readers of the results file and for any mutation/
 sampling code.
 
-See `references/validation-pitfalls.md` §9-13 for the measured numbers, and §7b
-before quoting any survivor count: significance computed on overlapping windows
-manufactures winners rather than errors, so it survives review.
+See `references/validation-pitfalls.md` §9-14 for the measured numbers, §7b
+before quoting any survivor count (significance computed on overlapping windows
+manufactures winners rather than errors, so it survives review), and §14 before
+trusting any walk-forward figure at all — a non-reproducible result is not a
+result.
 
 **A third search space is not worth building until the first two are clean.**
 Barrier labels, alternate target definitions, and new feature groups all share
@@ -254,6 +272,6 @@ lead with it rather than burying it.
 
 ## References
 - `references/adaptive-loop.md` — continuous allocation vs promotion cliffs, precision-weighted evidence blending, and the measured scorecard for a decision-model (Jev) judgment layer: which slots it wins, which it loses, and how to probe for it
-- `references/validation-pitfalls.md` — metric/target bugs that cost real debugging time: §7b on the overlap artifact corrupting significance tests (read before quoting any survivor count), the overfit measurement battery, and §9-13 on data-source triage, collector-noise measurement, the replication and lift gates, feature dilution, and search-space hygiene
+- `references/validation-pitfalls.md` — metric/target bugs that cost real debugging time: §7b on the overlap artifact corrupting significance tests (read before quoting any survivor count), §14 on reproducibility and feature-group wiring, the overfit measurement battery, and §9-13 on data-source triage, collector-noise measurement, the replication and lift gates, feature dilution, and search-space hygiene
 - `references/fincept-llmquant-data.md` — Fincept/LLMQuant MCP access + credit tiers
 - `references/results-log.md` — backtest matrix by config, cross-tests, significance status

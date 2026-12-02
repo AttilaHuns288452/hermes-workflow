@@ -334,6 +334,24 @@ git branch -d $BRANCH
 
 Merge methods: `"merge"` (merge commit), `"squash"`, `"rebase"`
 
+### After a PR merge, pushing the same local branch to the default branch is REJECTED
+
+The merge commit exists only on the remote — your local history never contained it — so
+the next `git push origin HEAD:master` from that branch fails `non-fast-forward`. This is
+expected, not corruption. Reconcile locally, never force over a merge commit:
+
+```bash
+git fetch origin
+git log --oneline origin/master -2      # see the merge commit that isn't yours
+git merge origin/master --no-edit       # trivial unless files changed on both sides
+# resolve any conflicts HERE, re-run the gates, then push
+git push origin HEAD:master
+```
+
+`--force` / `--force-with-lease` would delete the PR's merge commit and with it the record
+of the review. If the merge produced conflicts, re-run the full local gate after resolving
+— a clean merge exit does not mean the tree still passes its own checks.
+
 ### Enable Auto-Merge (curl)
 
 ```bash

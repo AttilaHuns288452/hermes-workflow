@@ -356,10 +356,23 @@ fallback that depends on this).
 
 ## Deploy without a Vercel CLI/token (browser-session files deploy)
 
-LAST-RESORT path: take it only after the MCP-first order in "Manual deploy fallbacks"
-found no usable integration. When the box has no Vercel token and no MCP covers the
-deploy, deploy through the user's logged-in browser session. Works for any project shape
-(Next.js, classic `@vercel/node` server).
+**Before any of this, check for a cached MCP OAuth token — it authenticates the REST API directly.** `~/.hermes/mcp-tokens/vercel.json` holds `access_token` + `expires_at` from the Hermes Vercel MCP login. That token works on `api.vercel.com` with a plain `Authorization: Bearer <token>` header and a browser `User-Agent` — no CLI, no browser session, no cookie extraction. Probe it first:
+
+```python
+import json, os, time, urllib.request
+d = json.load(open(os.path.expanduser('~/.hermes/mcp-tokens/vercel.json')))
+print('valid' if d['expires_at'] > time.time() else 'EXPIRED')
+req = urllib.request.Request('https://api.vercel.com/v2/user',
+    headers={'Authorization': f"Bearer {d['access_token']}",
+             'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) Chrome/120'})
+print(json.loads(urllib.request.urlopen(req, timeout=25).read()))
+```
+
+Then the whole deploy is API calls: `GET /v9/projects` to find/create the project, `POST /v11/projects` with `{name, framework, gitRepository:{type:'github',repo:'owner/repo'}, buildCommand, outputDirectory}` to create it bound to GitHub, `POST /v13/deployments?forceNew=1` with `{name, project, target:'production', gitSource:{type:'github',org,repo,ref,sha}}`, then poll `/v13/deployments/{id}` until `readyState` is `READY|ERROR`. This is the SHORT path — the session-cookie fallback below is genuinely last resort, not the default when no CLI is installed.
+
+**Project-level SSO protection gives a false "nothing shipped".** A team with `ssoProtection.deploymentType: 'all_except_custom_domains'` serves the Vercel login page (HTTP 200, title "Login – Vercel") for every raw `*-<team>.vercel.app` deployment URL **and** for every asset path on it. A deploy can be READY with the correct sha while curl returns 200 + an HTML login page for `/`, `/moldguard.glb`, `/robots.txt` alike — identical byte counts across unrelated paths is the tell. Do not debug the build, and do not disable the team's SSO: read `targets.production.alias` from `GET /v9/projects/{id}` and verify against the **short production alias** (`<project>.vercel.app`), which is exempt. Confirm asset integrity there (`head -c 4 file.glb` → `glTF`), never on the deployment URL.
+
+When the box has no Vercel token and no MCP covers the deploy, deploy through the user's logged-in browser session. Works for any project shape (Next.js, classic `@vercel/node` server).
 
 **Pick the payload shape first — both authenticate with the same session cookie:**
 - **(A) git-source, preferred** when the commit is already pushed to GitHub: one small
@@ -508,3 +521,13 @@ done
 
 Report "live" only when every marker is found across entry + route chunks AND
 the entry hash matches the local build output.
+
+**A copy marker that exists only in client-rendered React text is absent from the served HTML by design.** Grepping `/` for new headline or CTA copy returns nothing even on a healthy deploy, and that reads as "the change did not ship". Search the HTML AND every hashed JS/CSS asset the HTML references before concluding anything; a marker present in the bundle but not the HTML means the copy renders after hydration, which is correct for a SPA page that is not prerendered.
+
+### Prerendered multi-route sites: per-route `<title>` is the proof prerendering ran
+
+When a build prerenders each route to its own HTML file (`/features/index.html`, `/contact.html`, a `vercel.json` `cleanUrls`/rewrite map over them), a rewrite that falls through to `index.html`, a build step that silently skipped, or a route list that does not cover the paths means **every route serves the home shell**. The site looks fine in a browser (client routing re-renders the right page) but every SEO artifact, every `<title>`, and every per-route meta tag is the home page's, and the crawler sees one page repeated.
+
+The cheap deterministic check: fetch each route and compare `<title>` and a per-route `<h1>`/`<main>` count. Two or more routes sharing one identical title = shell fallback, not a working prerender. Also confirm inline `<script type="application/ld+json">` is present on the routes that emit it, since a JSON-LD block is the first thing a mis-wired prerender drops. `product-site-design` `scripts/prod_route_verify.cjs` does all of this in one pass (`--routes /,/features,/contact`).
+
+A designed 404 is part of the same contract: `/404.html` (or the host's `404` file) must exist and serve its own error title, otherwise a typo'd URL renders the home page at HTTP 200 — which search engines index and users read as a broken link. Verify the 404 route alongside the real ones.

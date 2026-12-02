@@ -30,6 +30,16 @@ The brief MUST be self-contained: absolute screenshot paths, the frozen design l
 
 A vision model flagged a contact-row overlap that its own CLEAN verdicts on 3 other identical-markup screens missed. When a flag is plausible but uncertain (or it found something real): measure with Playwright `getBoundingClientRect()` — element boxes, gaps, overlap widths — and decide on numbers. One real bug caught this way: a stray `</span>` closing a `<div>` nested the row text inside a 32px avatar (text box measured 18px wide). Fix + verify = re-measure + a whole-file tag-balance check (`python -c` regex count `<div` vs `</div>`, `<span>` vs `</span>`, etc.).
 
+### Vision contradicts itself — read computed styles before acting on any claim
+
+On a single page a vision model reported, in different passes, that elements were missing that were present and correct. Before acting on "X is missing / wrong colour / different design", read the value out of the DOM (`getComputedStyle(el).backgroundColor`, `el.textContent`) and only believe the model about things you cannot measure. It also **invents text that does not exist in the code** (a trust line, feature labels) when comparing two screenshots — if the string is not in your source, the finding is hallucinated.
+
+Concrete failure modes seen repeatedly:
+- **Stale screenshot race.** A capture taken while another process rewrote the file returns an analysis of the OLD image, which reads as a bug report against fixed code. Write the shot, wait, then analyse in a later pass — never batch the capture and the vision call for the same file in one turn.
+- **High-key / white-on-white renders read as "blank" or "washed out".** Measure luminance instead: decode the PNG to raw RGB and count distinct colours / look at the histogram. A device at 76% frame width reading as "not visible" is a contrast complaint, and the real fix is tonal separation in the artwork, not reframing.
+- **Framing calls are wrong in both directions.** "Cropped" and "too small" appeared for renders that measured fully in-frame. Derive the camera radius arithmetically from the object height rather than iterating against the model's opinion, then verify once.
+- **It moves the goalposts on subjective bars.** After a corrected pass it will find new "biggest remaining flaw" each time. Run a bounded number of fix cycles against measurable defects and stop; further passes re-litigate taste and burn the session.
+
 ## Screenshot capture rules (playwright, headless chrome)
 
 - 1440×900 viewport; log in with real test creds; **settle 4.5s after the login page loads before filling** — clicking before React hydration attaches triggers a native GET form submit (URL becomes `/login?email=...`).

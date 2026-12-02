@@ -342,6 +342,18 @@ Write the YAML frontmatter with `name` and `description`:
 
 Do not include any other fields in YAML frontmatter.
 
+**Hermes-hosted skills are stricter and reject a write rather than warning.** Before writing one:
+
+- **`description` must fit 60 characters.** It is the skill index row, clipped beyond that; a create
+  call with a longer description is REFUSED outright (the batch rolls back). Write the trigger first
+  (`Use when <x>.`), put the detail in the body, and never repeat the category name.
+- Add `version`, `author`, and `license`, plus `metadata.hermes.tags` / `metadata.hermes.related_skills`
+  — their absence produces authoring warnings on every write.
+- Put a `## When to Use` section near the top of the body; it is expected by the linter even though
+  the description already carries the triggers.
+
+The 60-char limit is the one that actually blocks; the rest are advisory.
+
 ##### Body
 
 Write instructions for using the skill and its bundled resources.

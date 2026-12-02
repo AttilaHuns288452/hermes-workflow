@@ -79,3 +79,26 @@ Fix shape — reservation and clamp derived from the same line count:
 <a className="line-clamp-2 h-[3.1rem] overflow-hidden text-lg font-semibold leading-snug [overflow-wrap:anywhere]">
 ```
 Keep `h` and the clamp in the same commit as any font-size/line-height change, and leave the `h` as the hard clip so a clamp regression still cannot paint over the next row.
+
+## 6. `visibility: hidden` as a reveal mechanism hides text from everything but the eye
+
+A scroll-reveal that starts at `visibility: hidden` (often chosen to keep un-revealed controls out of the tab order) makes that content **not text at all** until it animates: `innerText` returns `""`, Ctrl+F misses it, print prints a blank band, and a full-page screenshot captures empty sections. A screen reader reports an empty heading, because hidden text contributes no accessible name.
+
+Symptom that misleads: sections only below the fold report zero length while their container is hundreds of px tall, and the page looks fine to a human who scrolls normally. Full-page captures and fidelity audits both read the page as mostly blank.
+
+Diagnose — separate "not revealed yet" from "crashed":
+```js
+// before any scroll
+({ len: section.innerText.trim().length, reveals: section.querySelectorAll('.reveal').length,
+   isIn: section.querySelectorAll('.reveal.is-in').length })
+```
+Zero length with `isIn: 0` is dormant reveal. Zero length with a console render error is a crash — rule out the crash first.
+
+Fix shape — `opacity` + `pointer-events`, never `visibility`:
+```css
+.reveal { opacity: 0; pointer-events: none; transform: translateY(14px); }
+.reveal.is-in { opacity: 1; pointer-events: auto; transform: none; }
+```
+Text stays findable and printable at rest; controls stay unclickable until revealed. Then add a safety net so the observer can never strand content: reveal anything already at or above the fold shortly after mount, and again on first scroll — a fast scroll (or a restored scroll position) can leave an element never observed, and it stays invisible forever.
+
+If an entrance also carries a `visibility` toggle in JS, pair it with an `aria-label` on the heading (and `aria-hidden` on the animated spans) so the accessible name exists whether or not the animation has run.

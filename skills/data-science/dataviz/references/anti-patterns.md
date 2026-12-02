@@ -99,6 +99,13 @@ fits, the axis labels don't, so the card gets a tiny nested vertical scroll.
 Good: Size the container to include the axis labels (plot height + x-axis band),
 or let the container grow with its content instead of fixing a height.
 
+**Bad: A composite score with no scale, threshold, or band legend.** A gauge reading "82" invites "82 out of what? is that bad?" and the reader supplies their own baseline.
+Good: Print the denominator (`82 of 100`), draw the threshold the system acts on as a labelled tick, and name the bands once (`Safe 0-40 / Watch 40-70 / Act 70-100`). A composite metric is only meaningful against the decision it triggers.
+
+**Bad: A composite score that coincidentally equals one of its inputs.** Index 82 shown beside humidity 82 %RH makes the entire "not just a humidity reading with a new name" claim collapse in one glance - the reader rightly concludes the score IS that input.
+Why: it survives review because every individual number is plausible; the defect is only the collision between two of them.
+Good: Pick demo values that stay obviously distinct across ALL inputs (87 index vs 79 %RH), and check the showcase's numbers against each other before shipping them.
+
 **Bad: A display or serif face on the hero figure.** It reads as off-brand decoration.
 Good: The hero figure uses the same sans as everything else.
 

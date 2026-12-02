@@ -1,6 +1,6 @@
 ---
 name: roblox-teleport-matchmaking
-description: Multi-place and multi-server games - universes and places, TeleportAsync with TeleportOptions (ReservedServerId, VipServerId, specific servers, teleport data), retrying failed teleports, secure access control, lobby-to-match flows, parties and queues, Roblox matchmaking with custom signals, serve...
+description: "Build multi-place Roblox teleports and matchmaking."
 ---
 
 # Teleports, places, and matchmaking

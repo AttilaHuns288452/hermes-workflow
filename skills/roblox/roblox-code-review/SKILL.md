@@ -1,6 +1,6 @@
 ---
 name: roblox-code-review
-description: Review Roblox/Luau code for exploits, data loss, memory leaks, performance problems, lifecycle bugs, policy issues, and deprecated or superseded APIs, using a severity-ranked checklist and the full 2026 deprecation map. Use when reviewing a PR or script, auditing a game before launch, modernizing...
+description: "Review Roblox/Luau code for exploits and performance."
 ---
 
 # Roblox code review

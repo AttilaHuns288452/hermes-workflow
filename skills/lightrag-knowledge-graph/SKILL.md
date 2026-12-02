@@ -9,6 +9,32 @@ Local LightRAG (HKUDS) server that indexes every `SKILL.md` into an entity/relat
 graph. Use it for **semantic, cross-skill** questions. For exact name lookup use
 `lightrag_find.py` (BM25, instant); for reading a specific skill use `skill_view`.
 
+## What it is not (state this before considering any consolidation)
+
+The graph is DERIVED from the skills, not a container holding them. Deleting a
+skill directory empties its next chunk; `index-skills` has nothing to read. Skills
+remain the source of truth and LightRAG remains a rebuildable cache.
+
+It also cannot replace a skill load, for four structural reasons:
+
+- `ask` returns synthesized prose, not a file. The body, ordering, exact commands,
+  and `linked_files` (scripts/, templates/, references/) never come back through it.
+- Chunks are `fixed_token` slices, so tables, step order, and verbatim commands get
+  cut and reflowed. A skill's value is that the procedure arrives INTACT.
+- The index is refreshed nightly, so it lags disk by up to a day.
+- It is the expensive path (LLM extraction + synthesis). Its own routing rule is to
+  call it only when the BM25 path list cannot answer.
+
+So "LightRAG exists in this harness, therefore skills are redundant" is false in
+both directions: it cannot serve a skill body, and it cannot serve the prompt
+catalog either. Reducing the ~20 tok/row catalog is a ROW-COUNT problem (see
+`workflow/token-saver`), and LightRAG does not buy any of it back — you still load
+the skill after the lookup, so it adds a hop rather than replacing one.
+
+The genuine niche: a question spanning MANY skills where no keyword matches, e.g.
+"which of my skills touch money precision, and do any conflict?". `skills_list` is
+name+description only and cannot answer that; nothing else can either.
+
 ## Service
 
 | | |

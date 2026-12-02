@@ -1,6 +1,6 @@
 ---
 name: roblox-characters-animation
-description: Characters and animation - Humanoid properties/states, spawning (LoadCharacterAsync), health and damage, HumanoidDescription appearance, Animator/AnimationTrack playback, priorities and markers, default animation replacement, Tools, TweenService, IKControl, Character Controller Library (beta). Us...
+description: "Animate Roblox characters with IK and controllers."
 ---
 
 # Characters and animation

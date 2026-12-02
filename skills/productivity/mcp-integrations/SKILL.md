@@ -239,6 +239,31 @@ hermes mcp reload    # or restart Hermes
 
 Tool names normalize non-identifier characters: `mcp_{server}_{tool}`.
 
+## Evaluating third-party Hermes plugins and MCP-adjacent tools
+
+When a vendor claims to improve Hermes itself, follow the class-level evaluation procedure in
+`references/vendor-plugin-evaluation.md` before installing it. First identify the measured
+bottleneck, then trace the claimed path to a production caller, audit hooks/processes/credentials
+and local trust boundaries, and run an isolated A/B test. Keep overlapping context engines out of
+the main runtime until their host methods demonstrably change the message list and their measured
+benefit exceeds their added operational surface.
+
+Plugin validation, registration, a version check, or an MCP handshake proves loadability only.
+Exercise a real request and read back the result before calling a feature functional. Separate
+static prompt costs from runtime tool-result costs: compressing tool output does not reduce the
+system prompt, skill catalog, or MCP schema unless the integration explicitly transforms those
+layers. Treat behavior-changing hooks such as auto-backgrounding and command rewriting as
+separate experimental variables, because they can alter execution semantics.
+
+A local management endpoint is not automatically safe: browser pages are loopback clients too.
+Require authentication for state-changing routes, reject permissive CORS, bound request bodies,
+and verify workspace/file and callback restrictions. Pin matched binary/plugin versions and verify
+release integrity before any promotion. Do not turn missing setup state into a permanent claim that
+the product cannot work.
+
+See `references/vendor-plugin-evaluation.md` for the reusable decision procedure, security checks,
+and A/B acceptance criteria.
+
 ## Third-party tool that ships its own MCP server
 
 A growing number of desktop/CLI tools ship an MCP server plus a `setup` command that registers

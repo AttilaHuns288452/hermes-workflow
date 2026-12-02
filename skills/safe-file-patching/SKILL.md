@@ -284,6 +284,8 @@ A file that shrinks by more than half during an "edit" was truncated, not edited
 
 **Recovering a truncated file.** The damage is silent, so the first symptom is usually a downstream failure (frontmatter parse, `assert` in a verify script, a tool refusing the file). Recovery order: `read_file` the target once (it returns `total_lines: 0` — that read is what clears the read-before-write guard), then `write_file` the full correct content from the copy still in context. A bare `write_file` attempts FIRST is refused with `stale_write_blocked: file was modified since you last read it`, because the truncating write bumped the mtime — that refusal is expected here, not a second bug, so do not go hunting for a lock. If no correct copy survives in context, restore from the git/backup copy instead of reconstructing from memory.
 
+**The deliberate version of this bug: "normalize whitespace across these files" turns into `open(p,'w').write(re.sub(..., open(p).read()))` in a loop.** Every file the loop touches is emptied in turn, and the loop reports success. Write such a pass as read-first-then-write with the shrink guard, or run the normalization through `patch`/`write_file` per file. A bulk pass over N files is N chances to truncate; assert the result of EVERY iteration, not just the last.
+
 ## Red Flags
 
 - Using `replace_all=True` on a JSX file — almost certainly matches unintended content

@@ -146,6 +146,8 @@ Tool preference:
 
 **Tag every debug log** with a unique prefix, e.g. `[DEBUG-a4f2]`. Cleanup at the end becomes a single grep. Untagged logs survive; tagged logs die.
 
+**An A/B probe must test the hypothesis, not just detect change.** "I toggled X and the pixels changed, so X is load-bearing" answers a different question than "is the geometry intact". Toggling a wall changed the frame whether or not any wall was missing, so the probe confirmed visibility and silently left the actual claim untested — and the fix built on it removed a panel that was never broken. Before building a probe, write the claim as a number you can read (a kept-mesh union box vs its declared size, a count of meshes whose bounds span the model, the camera-to-subject distance) and read that number, not a diff of two screenshots.
+
 **Perf branch.** For performance regressions, logs are usually wrong. Instead: establish a baseline measurement (timing harness, `performance.now()`, profiler, query plan), then bisect. Measure first, fix second.
 
 ## Phase 5: Fix + regression test
@@ -168,6 +170,7 @@ If a correct seam exists:
 
 Cheap checks that outrank hypothesis generation for common web-UI symptoms:
 
+- **Your measuring instrument disagrees with your measurement three times running:** stop asking it. A vision model reading a rendered canvas will name a DIFFERENT PRODUCT rather than admit uncertainty ("a Liebherr fridge", "flat gray", "the full device") on consecutive frames of the same correct render, and each wrong read sends the next iteration after a phantom defect. Two disagreements, then switch to an instrument that cannot editorialise: a saturated debug paint on the suspect set (zero pixels of that hue means it is not on screen at all), a counter logged from the frame loop, or a projection of the subject's bounds into screen space. Keep vision for taste, and for anything you cannot express as a number.
 - **Silent hang / page dies with no console error while opening a view:**
   check for mutual recursion across layers — a content loader calling the
   shell/chrome "open" function, which calls back into the content loader.

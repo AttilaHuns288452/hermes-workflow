@@ -98,6 +98,14 @@ Smallest path that makes the changed code execute:
 
 **Never verify success through a pipeline.** `build | tail` exits with the PIPE's status, so a failed build prints one line of noise and reports green. Capture to a file and read the real code (`node build.js > log 2>&1; echo BUILD_EXIT=$?`). A masked exit code is how a broken commit reaches production.
 
+**Measure against the source, not against vision prose.** When the deliverable is a faithful port of a reference (Figma frame, design spec, another site), compare the SOURCE DOM with yours: read the same selectors on both pages and diff bounding boxes, not impressions. That numbers the fidelity — e.g. every card/header/banner within 0.8px after normalising the display scale — and vision cannot do it. If a measured delta is proportional across every dimension (142 vs 173, 123 vs 150, 46 vs 56 — all the same ratio), the layout is correct and you are measuring your own display scale; divide it out before hunting a layout bug.
+
+**Page scroll state and capture method cause false blanks.** Off-screen `opacity:0` reveal animations never fire in a `fullPage` screenshot, so whole sections photograph as empty bands and read as 'the section is missing'; and a smooth-scrolling `scrollTo` animates, so captures catch mid-scroll. Drive the scroll in fixed steps with `scrollBehavior='auto'`, wait, then shoot — and re-check any 'blank section' claim against element `.offsetHeight`/text content before editing code. Screenshot the ELEMENT (`.locator(...).screenshot()`) rather than cropping coordinates from a full-page shot; a hand-cropped region that slices through the subject reads as a broken layout.
+
+**Text assertions catch accessible-name bugs that pixels cannot.** A heading split into per-line `<span>`s concatenates with no separator, so the DOM reads `"Know mold iscoming beforeit shows"` — screen readers and search engines see that, and it renders perfectly. Assert the joined text of every heading, not its presence.
+
+**Rejection-worthy findings look identical to real ones — verify each before acting.** A subagent or vision report that names a defect in a token like `Bearer ${VAR}` or `tel:+639…` may be reading masked output, not the source. Confirm in the source file first. Likewise a suite that fails the moment you make content `visibility:hidden` to fix tab order is testing an element the user would scroll to before clicking — fix the test to scroll, do not revert the accessibility fix.
+
 **Read your plan back before running.** If every step is build / typecheck /
 run tests, you've planned a CI rerun, not a verification. Find a step that
 reaches the surface or report BLOCKED.
@@ -123,6 +131,14 @@ requires a value`, exit 2." At least one 🔍 probe per verification; a report
 with none is a happy-path replay.
 
 **Only test through the input path the user has.** A test that sets the state directly — `player.teleport(x)`, `setState({...})`, `db.update(status=>'done')` — proves the target is *valid*, never that a user can *reach* it. Set-up-by-teleport misses holes you fall into, controls you cannot click, and steps you cannot complete; it is the single most common way a green suite hides a broken product. Drive the same sequence a user drives (walk, scroll, tab, type) and assert on the way through, not just at the destination. When a route has a width or a range, sample across all of it, not its centre line.
+
+**Isolate a suite that dies of harness trouble before reading it as a regression.** Browser-driven suites launched back to back exhaust Chromium — page OOM, `Target closed`, `net::ERR_INTERNET_DISCONNECTED` mid-run — and the failure lands on whichever route happened to be next, so a green suite and a dead one describe the same build. Re-run that suite ALONE with a fresh browser before calling it a finding; only report what fails the same way in isolation. The same rule covers a capture that disagrees with your own measurement: re-shoot once before editing code.
+
+**Treat full-page screenshots as composite evidence, not a literal viewport.** Fixed headers, progress bars, sticky navs, and animated reveals can be repositioned, duplicated, or captured mid-transition by full-page stitching. Verify their `position`, bounding rect, scroll behavior, and DOM text at multiple scroll positions; capture the actual element or a fixed viewport before calling it a layout defect.
+
+**Build genuine before/after evidence from separate artifacts.** Capture the before state from the parent commit or an isolated pre-change build, then capture the after state from the exact deployed build with a cache-busting URL. Do not recapture both labels from the live site or reuse a mutable screenshot directory: identical inputs make a visual comparison meaningless. Hash or byte-compare the source captures before composing pairs, and record the commit/build each half represents.
+
+**Resolve disagreement between vision and measurement by checking the page, not by averaging impressions.** Vision can miss a small text change or hallucinate specific strings, while DOM probes can miss paint and clipping. Re-check reported text against `document.body.innerText` and computed styles, then use a fresh element or viewport screenshot for the visual question; edit only when source, runtime measurement, or fresh pixels establish the defect.
 
 **Mutation-check every new assertion.** After fixing a defect, restore the old behaviour and confirm the assertion FAILS, then put the fix back. An assertion that passes both ways is decoration, and a suite full of decoration reads as coverage while guaranteeing nothing. Cheapest honest evidence you can produce in a single command.
 
