@@ -1,62 +1,64 @@
 # =============================================================================
-# Hermes Workflow — config.yaml.template
+# Hermes Workflow — config.yaml.template   (Hermes Agent 1.0.x shape)
 # =============================================================================
-# Review and merge into the active profile config; never overwrite an existing profile.
-# Use `hermes config path` and `hermes config env-path` to locate the active files.
-# Hermes expands ${VAR_NAME} references from the profile .env; keep credentials there.
-# Replace portable path placeholders for your operating system. Add API keys
-# in the profile .env or Hermes auth, never in this file.
-# This is a portable example, not a copy of any one live installation.
-# =============================================================================
+# Review and merge into the active profile config; never overwrite an existing
+# profile. Locate the live files with `hermes config path` and
+# `hermes config env-path`. Hermes expands ${VAR_NAME} from the profile .env,
+# so credentials belong there or in the auth store, never in this file.
+# This is a portable example, not a copy of any one installation.
 #
-# Replace provider and path placeholders for your machine. Keep credentials in
-# the active profile's environment file (see `hermes config env-path`) or the
-# Hermes auth store. The template intentionally avoids
-# embedding model IDs or vendor-specific defaults as operational promises.
+# Changed in 1.0.x versus older configs:
+#   - `backup:` is gone; pre-update snapshots live under `updates:`.
+#   - delegation lost `inherit_mcp_toolsets`, `max_spawn_depth` and
+#     `child_timeout_seconds`; children inherit toolsets, `max_iterations`
+#     bounds a runaway child.
+#   - kanban lost `dispatch_in_gateway`, `dispatch_interval_seconds`,
+#     `failure_limit`, `auto_decompose_per_tick`; dispatch runs in the gateway.
+#   - `platform_toolsets.<platform>` is an ALLOWLIST once present. Every enabled
+#     MCP server must be named there or the model never sees it.
 #
 # Portable path variables used below:
 #   HERMES_WORKFLOW_ROOT          → absolute path to this checkout
-#   HERMES_EXTERNAL_SKILLS_ROOT   → optional root for additional skill libraries
-#
-# Provider credentials are referenced by environment variable names only.
+#   HERMES_EXTERNAL_SKILLS_ROOT   → optional root for extra skill libraries
+# =============================================================================
 
-# Select a model/provider pair that exists in your installation.
-# This placeholder is intentionally not an operational default.
+# Select a model/provider pair that exists in YOUR installation. These
+# placeholders are not operational defaults.
 model:
   default: YOUR_MODEL_ID
   provider: YOUR_PROVIDER_ID
-  key_env: YOUR_PROVIDER_KEY_ENV
-  # Add context_length only when required, using the selected model's verified limit.
+  api_mode: chat_completions        # or `responses`, matching your provider API
 
 providers:
   YOUR_PROVIDER_ID:
     base_url: https://YOUR_PROVIDER_HOST/v1
     default_model: YOUR_MODEL_ID
-    key_env: YOUR_PROVIDER_KEY_ENV
+    key_env: YOUR_PROVIDER_KEY_ENV  # env var NAME, never the key itself
     discover_models: false
   local-ollama:
     base_url: http://localhost:11434/v1
     default_model: YOUR_LOCAL_OLLAMA_MODEL
     discover_models: true
 
+# Tried in order when the primary route fails. Keep only routes you have
+# actually completed a request on; a listed model is not a working model.
 fallback_providers: []
 
 toolsets: [hermes-cli]
 
 # --- SKILLS ---------------------------------------------------------------
 # Add only directories that exist on the target machine. Hermes expands ~ and
-# ${ENV_VAR} in external_dirs. The repository checkout is the portable default.
+# ${ENV_VAR} in external_dirs. This checkout is the portable default.
 skills:
   external_dirs:
     - ${HERMES_WORKFLOW_ROOT}/skills
     # - ${HERMES_EXTERNAL_SKILLS_ROOT}/superpowers/skills
-    # - ${HERMES_EXTERNAL_SKILLS_ROOT}/agent-skills/skills
-    # - ${HERMES_EXTERNAL_SKILLS_ROOT}/claude-seo/skills
-    # - ${HERMES_EXTERNAL_SKILLS_ROOT}/obsidian-skills/skills
+  names_only_catalog: true          # keeps the per-turn skill index cheap
 
 # --- MCP SERVERS -----------------------------------------------------------
-# Every example is disabled by default. Enable a server only after installing,
-# authenticating, and testing that exact integration on the target machine.
+# Every example is disabled. Enable a server only after installing,
+# authenticating and testing it on the target machine:
+#   hermes mcp list ; hermes mcp test NAME
 mcp_servers:
   codegraph:
     enabled: false
@@ -64,6 +66,10 @@ mcp_servers:
     args: [serve, --mcp]
     connect_timeout: 60
     timeout: 120
+  firecrawl:
+    enabled: false
+    url: https://mcp.firecrawl.dev/${FIRECRAWL_API_KEY}/v2/mcp
+    connect_timeout: 60
   llmquant-data:
     enabled: false
     command: npx
@@ -72,54 +78,71 @@ mcp_servers:
     env:
       LLMQUANT_API_KEY: ${LLMQUANT_API_KEY}
   opendesign:
-    # Optional. Install OpenDesign first and replace these paths for the target OS.
+    # Optional. Install OpenDesign first and point these at the target OS.
     enabled: false
     command: ${OPENDESIGN_EXECUTABLE}
-    args: ["${OPENDESIGN_DAEMON_CLI}", "mcp"] # portable argv; keep both entries quoted
+    args: ["${OPENDESIGN_DAEMON_CLI}", "mcp"]
     connect_timeout: 60
-  firecrawl:
-    enabled: false
-    url: https://mcp.firecrawl.dev/${FIRECRAWL_API_KEY}/v2/mcp
-    connect_timeout: 60
-  figma-dev:
-    enabled: false
-    command: npx
-    args: ["-y", "figma-developer-mcp", "--stdio"]
-    connect_timeout: 90
-    env:
-      FIGMA_API_KEY: ${FIGMA_API_KEY}
+
+# --- PLATFORM TOOLSETS (read before editing) -------------------------------
+# Omit this block to use the install defaults. Once you set a platform list it
+# becomes an ALLOWLIST: only the toolsets and MCP server names in it reach the
+# model for that platform. A server that is configured, enabled and connecting
+# is still invisible when its name is missing, and no health check reports it.
+# Verify from a cold session, never the one you are in:
+#   hermes -z "List every mcp__ tool name you have available."
+# platform_toolsets:
+#   cli: [hermes-cli, file, terminal, codegraph, firecrawl]
+
+# --- SESSIONS --------------------------------------------------------------
+sessions:
+  auto_prune: true
+  retention_days: 90
+  vacuum_after_prune: true
+  min_interval_hours: 24
+
+# --- UPDATES ---------------------------------------------------------------
+# `quick` snapshots state before an update touches the checkout; `full` also
+# backs up the environment. `backup_keep` bounds retained snapshots.
+updates:
+  pre_update_backup: quick
+  backup_keep: 3
+
+# --- APPROVALS -------------------------------------------------------------
+# `smart` auto-approves low-risk calls and prompts on the rest. `deny` is a
+# glob list matched against the command string before execution.
+approvals:
+  mode: smart
+  timeout: 60
+  cron_mode: deny
+  deny:
+    - "dd of=*"
+    - "mkfs*"
+    - "docker run --privileged*"
+
+# --- DELEGATION -----------------------------------------------------------
+# Keep concurrency bounded. Raise only after measuring provider limits, child
+# success rate, wall time and token cost on your own workload.
+delegation:
+  model: YOUR_DELEGATION_MODEL_ID
+  provider: YOUR_DELEGATION_PROVIDER_ID
+  max_concurrent_children: 4
+  max_iterations: 250             # 1.0.x defaults to uncapped; bound it
+  reasoning_effort: high
 
 # --- KANBAN ---------------------------------------------------------------
 kanban:
-  dispatch_in_gateway: true
-  dispatch_interval_seconds: 60
-  failure_limit: 2
+  review_dispatch: true
   orchestrator_profile: default
   auto_decompose: true
-  auto_decompose_per_tick: 3
 
 # --- AUXILIARY MODELS -----------------------------------------------------
+# Vision, compression and small housekeeping tasks can each point at their own
+# provider/model; one route is usually enough.
 auxiliary:
   vision:
     provider: YOUR_VISION_PROVIDER_ID
     model: YOUR_VISION_MODEL_ID
-  kanban_decomposer:
-    provider: auto
-    timeout: 180
-
-# --- DELEGATION -----------------------------------------------------------
-# Keep concurrency bounded. Increase only after measuring provider limits,
-# child success rate, wall-clock time, and cost on your own workload.
-delegation:
-  model: YOUR_DELEGATION_MODEL_ID
-  provider: YOUR_DELEGATION_PROVIDER_ID
-  inherit_mcp_toolsets: true
-  max_concurrent_children: 4
-  max_spawn_depth: 1
-  max_iterations: 50
-  child_timeout_seconds: 600
-
-# --- BACKUP ---------------------------------------------------------------
-backup:
-  quick: true
-  cron: "0 2 * * *"
+  compression:
+    provider: YOUR_PROVIDER_ID
+    model: YOUR_MODEL_ID

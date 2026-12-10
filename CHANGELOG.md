@@ -10,7 +10,7 @@ Dated entries, newest first. Convention: `date — headline`, then bullets group
   reports load, models, delegation and infra in one page. Stdlib only, no service, no poller.
 - **MCP reachability trap documented:** `platform_toolsets.<platform>` acts as an allowlist. A real
   install had 12 servers connecting and 1 exposed to the model, with every health check green. README
-  and `docs/OPERATIONS.md` now carry the failure mode, the cold-session verification, and the rule
+  and `OPERATIONS.md` now carry the failure mode, the cold-session verification, and the rule
   that transport health is not tool availability.
 - **Model comparison method:** the same 12 classes run with `--model` pinned, so cost and latency are
   compared at equal completion. Finding worth keeping: cache-read ratio, not headline price, separated

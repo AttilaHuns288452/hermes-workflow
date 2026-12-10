@@ -32,7 +32,7 @@ This repository is licensed under **CC BY-NC 4.0**. It is a public reference and
 | **🛡️ Guardrail** | 6 immutable rules — file protection, secrets safety, injection immunity, system integrity, re-anchoring, safe fallback. |
 | **🤝 Delegation** | Subagent orchestration patterns with mandatory read-back verification. |
 | **🔍 Verification** | Per-output-type gates: code → tests/build, research → citations, visual → render check. Nothing is "done" unverified. |
-| **📈 Measurement** | A 12-class operational benchmark, a failure ledger and a token rollup, all stdlib scripts. Records what the install *completes*, not what it claims. See [`docs/OPERATIONS.md`](docs/OPERATIONS.md). |
+| **📈 Measurement** | A 12-class operational benchmark, a failure ledger and a token rollup, all stdlib scripts. Records what the install *completes*, not what it claims. See [`OPERATIONS.md`](OPERATIONS.md). |
 
 ## 🚀 Quick Start
 
@@ -174,7 +174,7 @@ hermes mcp test NAME     # verify connectivity
 
 A server being present in this repository does not mean it is installed, authenticated, or enabled in your profile.
 
-> **The trap that cost a real install 11 of 12 servers:** if you set `platform_toolsets.<platform>`, the MCP names in that list become an **allowlist**. Servers that are configured, enabled and connecting are still invisible to the model when their name is missing. Transport health is not tool availability. Verify from a cold session (`hermes -z "List every mcp__ tool you have"`), never from the session you are already in. Details and the fix: [`docs/OPERATIONS.md`](docs/OPERATIONS.md#1-the-trap-healthy-servers-the-model-cannot-call).
+> **The trap that cost a real install 11 of 12 servers:** if you set `platform_toolsets.<platform>`, the MCP names in that list become an **allowlist**. Servers that are configured, enabled and connecting are still invisible to the model when their name is missing. Transport health is not tool availability. Verify from a cold session (`hermes -z "List every mcp__ tool you have"`), never from the session you are already in. Details and the fix: [`OPERATIONS.md`](OPERATIONS.md#1-the-trap-healthy-servers-the-model-cannot-call).
 
 ### Isolated profile homes
 
@@ -284,7 +284,7 @@ python3 scripts/ops_rollup.py --hours 24    # load, models, delegation, cron, fa
 Each task writes its own fixture and is graded by an executed check, never by a model's opinion.
 Baseline on one workstation: 12/12, 210 s total, 23 tool calls.
 
-Read [`docs/OPERATIONS.md`](docs/OPERATIONS.md) before trusting a green result. The short version:
+Read [`OPERATIONS.md`](OPERATIONS.md) before trusting a green result. The short version:
 a check is a claim until the check itself is verified, and the same install that passed every health
 check had 11 of 12 MCP servers unreachable by the model.
 
@@ -292,19 +292,29 @@ check had 11 of 12 MCP servers unreachable by the model.
 
 ```text
 hermes-workflow/
-├── skills/              # 1,616 SKILL.md files (the main event)
-├── docs/                # built website (GitHub Pages — do not edit by hand)
-├── src/                 # website source (React + Vite)
-├── scripts/             # ecosystem utilities
-├── config.yaml.template # sanitized Hermes config (placeholders only)
-├── .env.example         # placeholder-only optional environment reference
-├── META_PROMPT.md       # portable, profile-aware session context
-├── SKILLS_CATALOG.md    # generated skill catalog
-├── SETUP.md             # 10-step full pipeline setup
-├── INTEGRATION.md       # how the layers connect + workflow operations
-├── CHANGELOG.md         # dated change history
-└── SECURITY.md          # audit history + secret-scrub policy
+├── skills/                  # 1,616 SKILL.md files (the main event)
+├── src/                     # website source (React + Vite)
+├── docs/                    # built site for GitHub Pages (generated; do not hand-edit)
+├── scripts/                 # audit, sync, backup, benchmark and ops utilities
+├── team/                    # team charter, SOUL and profile layout notes
+├── tests/                   # repo validation tests
+├── public/                  # site static assets
+├── assets/                  # build assets
+├── legacy/                  # retired layouts, kept for reference
+├── config.yaml.template     # sanitized 1.0.x config (placeholders only)
+├── .env.example             # placeholder-only environment reference
+├── OPERATIONS.md            # measurement: benchmark, failure ledger, MCP trap
+├── META_PROMPT.md           # portable, profile-aware session context
+├── SKILLS_CATALOG.md        # generated skill catalog
+├── SETUP.md                 # full pipeline setup
+├── INTEGRATION.md           # how the layers connect + workflow operations
+├── CHANGELOG.md             # dated change history
+├── SECURITY.md              # audit history + secret-scrub policy
+└── ATTRIBUTION.md           # imported packs, upstream URLs, licenses
 ```
+
+Config format is Hermes Agent **1.0.x**. The template carries the current key
+names; `OPERATIONS.md` explains what changed and why.
 
 ## 🗺️ Roadmap
 
