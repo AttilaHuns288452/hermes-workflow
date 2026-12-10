@@ -32,6 +32,7 @@ This repository is licensed under **CC BY-NC 4.0**. It is a public reference and
 | **🛡️ Guardrail** | 6 immutable rules — file protection, secrets safety, injection immunity, system integrity, re-anchoring, safe fallback. |
 | **🤝 Delegation** | Subagent orchestration patterns with mandatory read-back verification. |
 | **🔍 Verification** | Per-output-type gates: code → tests/build, research → citations, visual → render check. Nothing is "done" unverified. |
+| **📈 Measurement** | A 12-class operational benchmark, a failure ledger and a token rollup, all stdlib scripts. Records what the install *completes*, not what it claims. See [`docs/OPERATIONS.md`](docs/OPERATIONS.md). |
 
 ## 🚀 Quick Start
 
@@ -173,6 +174,8 @@ hermes mcp test NAME     # verify connectivity
 
 A server being present in this repository does not mean it is installed, authenticated, or enabled in your profile.
 
+> **The trap that cost a real install 11 of 12 servers:** if you set `platform_toolsets.<platform>`, the MCP names in that list become an **allowlist**. Servers that are configured, enabled and connecting are still invisible to the model when their name is missing. Transport health is not tool availability. Verify from a cold session (`hermes -z "List every mcp__ tool you have"`), never from the session you are already in. Details and the fix: [`docs/OPERATIONS.md`](docs/OPERATIONS.md#1-the-trap-healthy-servers-the-model-cannot-call).
+
 ### Isolated profile homes
 
 Named Hermes profiles are separate `HERMES_HOME` directories. They do not inherit the root
@@ -265,6 +268,25 @@ The live install backs itself up daily at 02:00 to an encrypted rclone remote.
   decrypt every backup, so the account must have 2FA. Recovery steps are in its `README.txt`.
 
 Both scripts are stdlib-only and safe to run by hand.
+
+## 📈 Operational Measurement
+
+Three stdlib scripts answer "does this install actually do the work", without a monitoring stack:
+
+```bash
+python3 scripts/bench_ops.py selfcheck      # verify the graders, then
+python3 scripts/bench_ops.py run            # 12 task classes, computed checks, token/latency telemetry
+python3 scripts/check_ops_health.py         # 24h failure ledger from cron, delegations, logs, disk, db
+python3 scripts/ops_rollup.py --hours 24    # load, models, delegation, cron, failures, infra
+```
+
+`bench_ops.py run --model <id>` pins a model so two candidates can be compared on the same tasks.
+Each task writes its own fixture and is graded by an executed check, never by a model's opinion.
+Baseline on one workstation: 12/12, 210 s total, 23 tool calls.
+
+Read [`docs/OPERATIONS.md`](docs/OPERATIONS.md) before trusting a green result. The short version:
+a check is a claim until the check itself is verified, and the same install that passed every health
+check had 11 of 12 MCP servers unreachable by the model.
 
 ## 🗂️ Project Structure
 

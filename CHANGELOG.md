@@ -2,6 +2,23 @@
 
 Dated entries, newest first. Convention: `date — headline`, then bullets grouped by what changed and why.
 
+## 2026-12-10 — Operational measurement, and the reachability trap
+
+- **Measurement layer (new):** `scripts/bench_ops.py` runs 12 task classes through the real one-shot
+  path and grades them with computed checks; `scripts/check_ops_health.py` derives a deduplicated
+  failure ledger from cron, delegations, error logs, disk and `state.db`; `scripts/ops_rollup.py`
+  reports load, models, delegation and infra in one page. Stdlib only, no service, no poller.
+- **MCP reachability trap documented:** `platform_toolsets.<platform>` acts as an allowlist. A real
+  install had 12 servers connecting and 1 exposed to the model, with every health check green. README
+  and `docs/OPERATIONS.md` now carry the failure mode, the cold-session verification, and the rule
+  that transport health is not tool availability.
+- **Model comparison method:** the same 12 classes run with `--model` pinned, so cost and latency are
+  compared at equal completion. Finding worth keeping: cache-read ratio, not headline price, separated
+  the candidates, and one catalog-listed model served zero tokens on every call.
+- **Honesty rule added:** a check is a claim until the check itself is verified. Three of the first
+  five benchmark failures were bugs in the grading code, which is why `bench_ops.py selfcheck` exists.
+- **Verified on Hermes 1.0.0.** No skill tree changes in this entry; existing catalog untouched.
+
 ## 2026-12-03 — Profile isolation, plugin health, and recovery hardening
 
 - **Profile MCPs:** documented the real isolated-`HERMES_HOME` layout. Profiles now remain
