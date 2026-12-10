@@ -104,6 +104,19 @@ def log_failures(since_ts):
     return out[:30]
 
 
+def tool_failures(since_ts):
+    """Per-tool failure rate from the transcript itself, not from logs."""
+    data = rows("""SELECT COALESCE(NULLIF(tool_name,''),'(unknown)'), COUNT(*),
+                       SUM(CASE WHEN (json_valid(content) AND json_extract(content,'$.error') IS NOT NULL)
+                                OR content LIKE '%Traceback (most recent call last)%'
+                                OR (json_valid(content) AND CAST(json_extract(content,'$.exit_code') AS INTEGER) <> 0)
+                           THEN 1 ELSE 0 END)
+                FROM messages m JOIN sessions s ON s.id=m.session_id
+                WHERE m.role='tool' AND s.started_at >= ? GROUP BY 1 HAVING COUNT(*) >= 3
+                ORDER BY 3 DESC LIMIT 6""", (since_ts,))
+    return [dict(tool=t, calls=c, errors=e or 0) for t, c, e in data]
+
+
 def infra():
     out = []
     st = os.statvfs("/")
@@ -133,6 +146,7 @@ def main():
     found = cron_failures(since_iso) + delegation_failures(since_ts) + log_failures(since_ts)
     infra_rows, stats = infra()
     found += infra_rows
+    tool_rows = tool_failures(since_ts)
 
     seen, new = ledger_seen(), []
     for f in found:
@@ -159,8 +173,12 @@ def main():
     print(f"  disk free      {stats['free_gb']} GB ({stats['disk_free_pct']}%)")
     print(f"  state.db       {stats['state_db_mb']} MB")
     print(f"  open issues    {len(found)}   new since last run: {len(new)}\n")
+    if tool_rows:
+        print("\n  tool failures (calls / errors, last %dh):" % LOOKBACK_H)
+        for t in tool_rows:
+            print(f"    {t['tool']:<24} {t['calls']:>6} / {t['errors']}")
     if found:
-        print(f"  {'class':<10} {'component':<14} detail")
+        print(f"\n  {'class':<10} {'component':<14} detail")
         for f in found:
             print(f"  {f['class']:<10} {f['component']:<14} {f['detail'][:110]}")
     else:
