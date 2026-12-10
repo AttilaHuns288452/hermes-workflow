@@ -7,7 +7,7 @@ Date: 2026-10-09
 
 This record covers four upstream repositories requested for integration into the live Hermes profile. Initial reconnaissance was read-only. A recovery manifest was captured before any integration write at:
 
-`/home/attila/.hermes/cache/scratch/hermes-four-repo-baseline-20261009-172219/`
+`~/.hermes/cache/scratch/hermes-four-repo-baseline-20261009-172219/`
 
 Baseline evidence:
 
@@ -27,7 +27,7 @@ No upstream installer was run. The four repositories were inspected in scratch w
 
 Source: `https://github.com/nextlevelbuilder/ui-ux-pro-max-skill`
 
-Inspected checkout: `/home/attila/.hermes/cache/scratch/uux-study`
+Inspected checkout: `~/.hermes/cache/scratch/uux-study`
 
 Observed commit: `50d8a7de0900119855614541f15a1a616691eb33`
 Tag metadata: `v2.15.0-58-g50d8a7d`; package metadata still says `2.13.0`.
@@ -55,7 +55,7 @@ Adaptations required: replace `${CLAUDE_PLUGIN_ROOT}` examples with `${HERMES_SK
 
 Source: `https://github.com/foryourhealth111-pixel/Vibe-Skills`
 
-Inspected checkout: `/home/attila/.hermes/cache/scratch/Vibe-Skills`
+Inspected checkout: `~/.hermes/cache/scratch/Vibe-Skills`
 
 Observed commit: `ddcaa2affca93c1efe026d008b6b93709e5fb7e2`, tag `v4.1.0`.
 License: Apache-2.0, with `NOTICE`, `THIRD_PARTY_LICENSES.md`, and `config/upstream-lock.json`.
@@ -86,7 +86,7 @@ The accepted skill files retain Vibe-Skills attribution and source commit. Unsup
 
 Source: `https://github.com/rebelytics/one-skill-to-rule-them-all`
 
-Inspected checkout: `/home/attila/.hermes/cache/scratch/osttra`
+Inspected checkout: `~/.hermes/cache/scratch/osttra`
 
 Observed commit: `da860265ae968bdc6bb13b96c2c75fcb61176b72`, version `3.5.0`.
 License: CC-BY-4.0. Attribution required to Eoghan Henn / rebelytics.com.
@@ -106,7 +106,7 @@ No second observer or hook was installed.
 
 Source: `https://github.com/ciembor/agent-rules-books`
 
-Inspected checkout: `/home/attila/.hermes/cache/scratch/agent-rules-books`
+Inspected checkout: `~/.hermes/cache/scratch/agent-rules-books`
 
 Observed commit: `893a88a6fce3a80c565bf39ac65021b43a8b2990`, `v0.6-3-g893a88a`.
 License: MIT, Copyright Maciej Ciemborowicz.
@@ -172,9 +172,9 @@ Before live writes, the affected skill directories and canonical audit files are
 
 ## Implementation record
 
-- Recovery archive: `/home/attila/.hermes/backups/four-repo-integration-prewrite-20261009.tar.gz`.
-- Persistent source mirrors: `/home/attila/.hermes/upstream-sources/four-repo-integration/{uux-study,Vibe-Skills,agent-rules-books,osttra}`.
-- Integration manifest: `/home/attila/.hermes/four-repo-integration-manifest.json`.
+- Recovery archive: `~/.hermes/backups/four-repo-integration-prewrite-20261009.tar.gz`.
+- Persistent source mirrors: `~/.hermes/upstream-sources/four-repo-integration/{uux-study,Vibe-Skills,agent-rules-books,osttra}`.
+- Integration manifest: `~/.hermes/four-repo-integration-manifest.json`.
 - Active staged additions: `skills/design/ui-ux-pro-max`, `skills/data-science/statistical-analysis`, `skills/mlops/data-quality/ml-data-leakage-guard`, `skills/testing/property-based-testing`, `skills/mlops/evaluation/evaluating-code-models`, `skills/mlops/explainability/shap`, and `skills/mlops/interpretability/transformer-lens-interpretability`.
 - Existing canonical skills extended: `software-development/simplify`, `software-development/hermes-agent-skill-authoring`, and `workflow/ecosystem-audit`.
 - The four mirrors remain outside `skills.external_dirs`, so they are not injected into every session. Their pinned Git heads and manifest hash are now included in the existing ecosystem audit snapshot.
@@ -186,7 +186,7 @@ Before live writes, the affected skill directories and canonical audit files are
 - UI/UX Pro Max validator: 12 domain files, 22 stack files, and `ui-reasoning.csv` validated successfully.
 - UI/UX Pro Max tests: 164 passed, 8,249 subtests passed in 21.29 seconds.
 - Full installed-skill audit: 415 discovered skills, 41 categories, 0 broken frontmatter, 0 missing `name` fields; the seven accepted skill names are enabled in `hermes skills list`.
-- LightRAG rebuilt successfully: 2,033 skills indexed at `/home/attila/.hermes/lightrag_index/skill_index.json`.
+- LightRAG rebuilt successfully: 2,033 skills indexed at `~/.hermes/lightrag_index/skill_index.json`.
 - Search discovery returns the adapted UI/UX Pro Max and property-based-testing skills.
 - Staged-skill provenance and correction markers were checked after adaptation.
 - Agent Rules Books study completed: all 14 entrypoints and mini/nano variants read; only the legacy-code workflow met the distinct-workflow threshold.
@@ -220,4 +220,4 @@ Accepted into the live Hermes skill tree with provenance and rollback coverage: 
 
 Reference-only: Agent Rules Books packages and non-runtime UI/UX Pro Max sibling bundles. Rejected or blocked: bulk Vibe import, leaked system-prompt material, OpenDesign activation, and `docx-comment-reply` runtime adoption.
 
-Rollback is available from `/home/attila/.hermes/backups/four-repo-integration-prewrite-20261009.tar.gz`. Future updates must be staged from a scratch checkout, compared against the pinned manifest, adapted without automatic overwrite, validated, and followed by a LightRAG rebuild and ecosystem audit.
+Rollback is available from `~/.hermes/backups/four-repo-integration-prewrite-20261009.tar.gz`. Future updates must be staged from a scratch checkout, compared against the pinned manifest, adapted without automatic overwrite, validated, and followed by a LightRAG rebuild and ecosystem audit.

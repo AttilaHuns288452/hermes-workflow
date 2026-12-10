@@ -15,7 +15,7 @@ Standing taste bar (user's words, condensed): memorable but restrained · premiu
 
 ### 1. Inspect before any edit
 - Map the app: routes, shared chrome (navbar/bottom tabs), component system, tailwind tokens/config, global CSS layers, assets.
-- **Check the repo's own design references first** — exported proposal boards / reference HTML (e.g. `DAR-DENTAL-*.html` style files) are the already-approved visual contract. Read them for the design language (surface shapes, hierarchy, signature moves) and bring the app up to that language. Don't invent a direction the user hasn't seen.
+- **Check the repo's own design references first** — exported proposal boards / reference HTML (e.g. `EXAMPLE-DENTAL-*.html` style files) are the already-approved visual contract. Read them for the design language (surface shapes, hierarchy, signature moves) and bring the app up to that language. Don't invent a direction the user hasn't seen.
 - **"Still not satisfied" after a previous polish round means the last pass fixed the wrong layer.** Before any CSS: capture key-state screenshots at the judging width and audit the reading/interaction FLOW first (does new content land in view? do adjacent columns share a width? is there a way back from every sub-view?) — flow-level defects (answer rendered below the fold, composer and answer column widths mismatched, stuck sub-views) dominate workspace/chat UIs and no amount of styling moves the verdict. Fix confirmed flow defects first, then run the art direction pass.
 - Diagnose what became repetitive (card monoculture, one surface type, uniform label styles) and where personality is missing. Say this in the report — it's the rationale for the system.
 

@@ -19,7 +19,7 @@ import tempfile
 import zipfile
 from pathlib import Path
 
-REMOTE = "sabiniano_gdrive_crypt"
+REMOTE = "hermes_gdrive_crypt"
 PATTERN = "Hermes_Backup_*.enc"
 REQUIRED = ("config.yaml", "state.db", "profiles", "skills", "memories", "cron", "backup-manifest.json")
 

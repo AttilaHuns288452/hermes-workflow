@@ -5,13 +5,13 @@ description: Build 390x844 HTML boards for Figma html.to.design import.
 
 # Design Handoff Boards
 
-Class-level skill for the full pipeline that turns `frames/NN_Name.html` into importable Figma boards. Complements `html-to-figma-import-safety` (bypass catalog) with the **generation + merge + delivery** workflow proven on D.A.R. Dental (75 frames).
+Class-level skill for the full pipeline that turns `frames/NN_Name.html` into importable Figma boards. Complements `html-to-figma-import-safety` (bypass catalog) with the **generation + merge + delivery** workflow proven on Example Dental (75 frames).
 
 ## Pipeline
 
 1. **Generate** — `gen_frames.py` writes one `frames/NN_Name.html` per screen, all `390×844`, `display:flex;flex-direction:column`, `overflow:hidden`. No `absolute`/`transform`/`rgba`/`content:`.
 2. **Order** — `frames/order.txt` is the deck manifest (`# Section` + `NN_Name`). Merge follows deck order, labels renumbered by position. Never filename-sort.
-3. **Merge** — `merge_frames.py frames/ -> DAR_Dental_All_75.html`:
+3. **Merge** — `merge_frames.py frames/ -> Example_Dental_All_75.html`:
    - Parse `--x: value;` from first frame CSS, resolve `var(--x[,fallback])` in CSS + per-frame HTML (char class `[a-z0-9-]+`, not `[a-z-]+`).
    - Inline every `<use href="#i-*>` (match `ic` AND `icon` classes), inject `viewBox` attrs when missing, strip hidden sprite per frame.
    - Extract `.frame` div only (regex `(<div class="frame".*?</div>)\s*</body>`), never leak trailing `</body>`.
@@ -58,7 +58,7 @@ For a *preview* board that shows several frames at once, embed with `<iframe src
 
 ## Pitfall
 
-Stale boards: `DAR_Dental_All_71.html` lingered after adding staff sections J/K (47-54) and order.txt changes. Importing it produced missing staff column. Always delete stale `All_*.html` after regenerating, or assert `n_labels == n_frames == len(order_entries)`.
+Stale boards: `Example_Dental_All_71.html` lingered after adding staff sections J/K (47-54) and order.txt changes. Importing it produced missing staff column. Always delete stale `All_*.html` after regenerating, or assert `n_labels == n_frames == len(order_entries)`.
 
 ## References
 

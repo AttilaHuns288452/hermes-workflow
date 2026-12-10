@@ -15,8 +15,8 @@ VOICE = os.environ.get('VO_VOICE', 'en-PH-RosaNeural')  # test the voice ID with
 
 # (screen png or None for title card, label, kicker, vo line)
 SCENES = [
-    (None,  'D.A.R. Dental Clinic', 'Appointment & Record System',
-     'Meet D.A.R. Dental Clinic — a complete appointment and record system for modern dental practices.'),
+    (None,  'Example Dental Clinic', 'Appointment & Record System',
+     'Meet Example Dental Clinic — a complete appointment and record system for modern dental practices.'),
     ('p031','Sign In', 'Secure access',
      'Patients and staff sign in through one secure portal.'),
     ('p034','Patient Portal · Home', 'Patient experience',
@@ -44,7 +44,7 @@ SCENES = [
     ('p046','Staff Management', 'Operations',
      'And staff accounts keep the whole team in sync.'),
     (None,  'One System', 'Appointments · Records · Income',
-     'D.A.R. Dental Clinic — appointments, records, and income. One system.'),
+     'Example Dental Clinic — appointments, records, and income. One system.'),
 ]
 
 PAD_IN, PAD_OUT = 0.55, 0.75   # silence around each VO inside its scene

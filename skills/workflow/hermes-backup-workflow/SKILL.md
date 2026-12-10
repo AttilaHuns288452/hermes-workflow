@@ -8,7 +8,7 @@ description: "Hermes backup, restore, credential sync, Google Drive/rclone, migr
 ## Overview
 
 The live Linux install uses `~/.hermes`, `~/.hermes/scripts/run-hermes-backup.py`, and the
-encrypted `sabiniano_gdrive_crypt:` rclone remote. A daily 02:00 job backs up selected Hermes
+encrypted `hermes_gdrive_crypt:` rclone remote. A daily 02:00 job backs up selected Hermes
 state to Google Drive. The scheduler runs inside the gateway, so on a laptop that is off overnight
 the job fires on the first boot after 02:00 (measured 30-90 s after boot). Check `last -x` before
 diagnosing lateness as a scheduler bug. Windows examples below are compatibility notes only.

@@ -35,7 +35,7 @@ grep -rl "C:\\\\Users\|powershell\|AppData" ~/.hermes/scripts/
 
 | Cron | Windows path | Linux fix |
 |---|---|---|
-| Sabiniano Lending Daily Backup | `powershell -File C:\…\daily-supabase-gdrive-backup.ps1` | Rewrite as Python using `subprocess` + `rclone` CLI |
+| Lending Daily Backup | `powershell -File C:\…\daily-supabase-gdrive-backup.ps1` | Rewrite as Python using `subprocess` + `rclone` CLI |
 | Hermes Daily Google Drive Backup | `Workdir: C:\Users\Attila\AppData\Local\hermes` | `Workdir: ~/.hermes` (or `$HERMES_HOME`) |
 | paper_daily.py | `C:\Users\Attila\Documents\Projects\signal-bot` | `~/Documents/Projects/signal-bot` |
 | post-deploy-browser-qa | Workdir `C:\Users\Attila\AppData\Local\hermes` | `~/.hermes` |

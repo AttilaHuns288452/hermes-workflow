@@ -1,7 +1,7 @@
 # Import pitfalls: overflow clip + static-only frames
 
 Two real causes of "components missing / model didn't load" on html.to.design
-imports, found while fixing the DAR Dental income boards (Aug 2026).
+imports, found while fixing the Example Dental income boards (Aug 2026).
 
 ## 1. `.body{overflow:hidden}` clips the ENTIRE frame
 
@@ -42,7 +42,7 @@ must print `0`.
 
 - `Income_Figma_7.html`: body overflow fixed; revenue-by-procedure already on
   page 1 — it was page 2 that was expenses-only by design; restored the card
-  on page 2 of the Monthly view (`DAR_Dental_Income_Grouped.html`).
+  on page 2 of the Monthly view (`Example_Dental_Income_Grouped.html`).
 - `frames/66_Income_Add_Expense.html` = static Income variant (no JS).
 - `frames/66b_Income_Add_Expense_Expense.html` = static Expense twin (Type=
   Expense pre-selected, Category=Expense list, Description field instead of

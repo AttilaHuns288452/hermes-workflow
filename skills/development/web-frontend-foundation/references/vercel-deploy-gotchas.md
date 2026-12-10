@@ -4,7 +4,7 @@ Hit on this user's monorepo Vite/Express setups. Read before creating or redeplo
 
 ## The agent usually cannot drive Vercel directly
 
-The Vercel MCP token on this box is not authorized for the user's actual project scope (`attilasabiniano-5370s-projects`) — `list_teams` returns empty, project reads/creates 403. When a step needs the dashboard (create project, env vars, deployment protection), hand the user exact click-by-click instructions and the exact env values, then verify the result from the deployed URL with Playwright. Do not burn turns retrying the API.
+The Vercel MCP token on this box is not authorized for the user's actual project scope (`YOUR_VERCEL_SCOPE`) — `list_teams` returns empty, project reads/creates 403. When a step needs the dashboard (create project, env vars, deployment protection), hand the user exact click-by-click instructions and the exact env values, then verify the result from the deployed URL with Playwright. Do not burn turns retrying the API.
 
 ## Creating a project from a monorepo
 

@@ -96,7 +96,7 @@ User request
 
 ## 🤝 Multi-Agent Team
 
-Beyond single-agent skills, this repo documents a **coordinated specialist team**: a Project Manager role plus seven domain-specialist role contracts, a shared charter, and cross-functional handoff rules. These documents do not install Hermes profiles or configure delegation; direct profile delegation and Kanban require those capabilities to be set up in the active environment.
+Beyond single-agent skills, this repo documents a **coordinated specialist team**: a Project Manager role plus twelve specialist role contracts, a shared charter, and cross-functional handoff rules. These documents do not install Hermes profiles or configure delegation; direct profile delegation and Kanban require those capabilities to be set up in the active environment.
 
 | Specialist | Profile | Owns |
 |---|---|---|
@@ -108,6 +108,11 @@ Beyond single-agent skills, this repo documents a **coordinated specialist team*
 | **Research** | `research` | Evidence-first technical & market research |
 | **Documents** | `documents` | Reports, proposals, DOCX/XLSX/PPTX/PDF |
 | **QA** | `qa` | Test plans, regression, defect reproduction |
+| **Finance / Quant** | `finance` | Financial analysis, quantitative research, portfolio and risk review |
+| **Learning** | `learning` | Teaching, coursework, source-supported study help |
+| **Offline / Media** | `local` | Local-safe media, rendering, offline execution |
+| **Channel / Creator** | `channel` | Short-form finance scripts and creator output |
+| **Coding (legacy)** | `codingprofile` | Compatibility fallback for older engineering sessions |
 
 Everything lives under [`team/`](team/):
 
@@ -126,7 +131,7 @@ The live Hermes integration added eight curated capabilities from four upstream 
 - Safe legacy-code change workflow from Agent Rules Books.
 - Task Observer review methods merged into the existing Hermes maintenance loop.
 
-All imported specialist skills were adapted for Hermes, corrected against upstream/API evidence, provenance-tagged, and validated. The full study and dispositions are in [`docs-four-repo-integration.md`](docs-four-repo-integration.md), with source pins in [`four-repo-integration-manifest.json`](four-repo-integration-manifest.json).
+All imported specialist skills were adapted for Hermes, corrected against upstream/API evidence, provenance-tagged, and validated. The full study and dispositions are in [`legacy/docs-four-repo-integration.md`](legacy/docs-four-repo-integration.md), with source pins in [`legacy/four-repo-integration-manifest.json`](legacy/four-repo-integration-manifest.json).
 
 ## 📦 Skill Catalog
 
@@ -249,7 +254,7 @@ The live install backs itself up daily at 02:00 to an encrypted rclone remote.
 
 - **Writer:** `scripts/run-hermes-backup.py`. Stages Hermes state, snapshots SQLite through
   `sqlite3.Connection.backup`, zips, runs an integrity + required-member coverage gate,
-  encrypts via the `sabiniano_gdrive_crypt` rclone remote, verifies the remote size, then prunes.
+  encrypts via the `hermes_gdrive_crypt` rclone remote, verifies the remote size, then prunes.
 - **Coverage:** config, `.env`, auth, SOUL, skills, memories, plugins, scripts, cron, hooks,
   kanban, gateway config, MCP OAuth tokens, all profiles (with their own state), the LightRAG
   graph + KV stores, and a consistent `state.db` snapshot. Vector stores and `state-snapshots/`

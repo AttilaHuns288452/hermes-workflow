@@ -21,7 +21,7 @@ Mount: `/media/attila/SP PHD U3/MyOldOS` — `fuseblk (ro)`, dirname contains a 
 
 ## Gaps Hit (reconstruct, don't fail)
 
-- `10_GIT/gitconfig_roaming` absent (only `GIT_MIGRATION.md`) → rebuild `~/.gitconfig` from the doc's settings (`user.email=attilasabiniano@gmail.com`, `user.name=AttilaHuns288452`, LFS filters, `credential...helper=gh auth git-credential`).
+- `10_GIT/gitconfig_roaming` absent (only `GIT_MIGRATION.md`) → rebuild `~/.gitconfig` from the doc's settings (`user.email=you@example.com`, `user.name=AttilaHuns288452`, LFS filters, `credential...helper=gh auth git-credential`).
 - `gh_auth/hosts.yml` had `user:` but no `oauth_token` → `gh auth login` required. `gh_auth/config.yml` aliases (`co: pr checkout`) copied fine.
 - No `.ssh/`, no GPG keys on Windows → generate `ed25519` on Linux only if needed.
 - MySQL 9.2 installed but not running at backup → no dump; flagged MANUAL ACTION REQUIRED.

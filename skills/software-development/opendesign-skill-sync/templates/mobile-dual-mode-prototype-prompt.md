@@ -2,7 +2,7 @@
 
 Copy and adapt for ANY customer/admin (or customer/staff) mobile prototype generated via
 OpenDesign `start_run` OR the opencode-CLI fallback (`OPENCODE_SLIM_PRESET=flash-only`).
-Delivered twice successfully: "Kape & Toasted" coffee shop, "SMILEWORKS" dental clinic.
+Delivered twice successfully: "Kape & Toasted" coffee shop, "SMILEWORKS" example clinic.
 
 ## Structure rules that worked
 

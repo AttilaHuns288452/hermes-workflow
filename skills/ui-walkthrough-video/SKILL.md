@@ -5,7 +5,7 @@ description: Generate Figma walkthrough videos with spotlight zoom.
 
 # UI Walkthrough Video
 
-Class-level umbrella for turning **actual Figma frames** (PDF or 390×844 HTML) into premium enterprise presentation videos with synchronized narration. Established 2026-08-24 from DAR Dental Clinic Patient Home sample.
+Class-level umbrella for turning **actual Figma frames** (PDF or 390×844 HTML) into premium enterprise presentation videos with synchronized narration. Established 2026-08-24 from Example Example Dental Clinic Patient Home sample.
 
 ## When to use
 - Canva presentation needs `FULL → DARKEN → HIGHLIGHT → ZOOM → RETURN` per feature
@@ -54,7 +54,7 @@ pix.save("patient_home_from_pdf.png")  # 1170×2532 = 3× logical
 - Darken: `rgba(15,23,42,140*alpha)` rounded hole + GaussianBlur(1) + teal ring `rgba(6,182,214,180)` + outer glow + inner white hairline
 - Shadow: GaussianBlur 16, offset 8, rounded 18×scale
 - Phone centering: `x0=960 - cx*3*factor`, `y0=540 - cy*3*factor` where `factor=disp_w/1170`
-- Progress bar `W*prog` at bottom, pill `D.A.R. Dental Clinic • Patient Home`
+- Progress bar `W*prog` at bottom, pill `Example Example Dental Clinic • Patient Home`
 
 ### 5. Audio mix
 - BGM: `sine 110Hz` volume 0.04 lowpass 800Hz duration **> video** (16s for 15.2s video) to avoid `OSError t>duration`
@@ -63,7 +63,7 @@ pix.save("patient_home_from_pdf.png")  # 1170×2532 = 3× logical
 
 ### 6. Encode & verify
 ```bash
-python build_patient_home_sample.py  # writes DAR-Dental-Clinic-Patient-Home-Sample.mp4 30fps libx264 yuv420p +faststart
+python build_patient_home_sample.py  # writes Example-Dental-Clinic-Patient-Home-Sample.mp4 30fps libx264 yuv420p +faststart
 ffprobe -select_streams v:0 -show_entries stream=width,height,codec_name,duration -of default=nw=1
 ffmpeg -ss 4 -i mp4 -vframes 1 check.jpg  # upcoming
 # vision_analyze each checkpoint: full, upcoming, quick, notif, return

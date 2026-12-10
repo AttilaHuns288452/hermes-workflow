@@ -3,7 +3,7 @@ r"""Hermes Daily Google Drive Backup — Linux Edition
 
 Backs up everything related to Hermes to Google Drive.
 
-Backup target: sabiniano_gdrive:Hermes Backup (Google Drive)
+Backup target: hermes_gdrive:Hermes Backup (Google Drive)
 Hermes home:   ~/.hermes (override with HERMES_HOME)
 """
 
@@ -14,7 +14,7 @@ REAL_HERMES_HOME = Path(os.environ.get("HERMES_HOME", str(Path.home() / ".hermes
 STAGING_DIR = REAL_HERMES_HOME / "tmp"
 LOG_DIR = REAL_HERMES_HOME / "tmp" / "backup-logs"
 
-REMOTE = "sabiniano_gdrive"
+REMOTE = "hermes_gdrive"
 DRIVE_FOLDER = "Hermes Backup"
 KEEP = 1
 # ponytail: effective retention = 2 total (1 previous + this run's new). The old KEEP=2 kept 3
@@ -140,7 +140,7 @@ def main():
 
     # Step 1: Manage remote retention
     log("--- Step 1: Managing remote backup retention ---")
-    ENC_REMOTE = "sabiniano_gdrive_crypt"
+    ENC_REMOTE = "hermes_gdrive_crypt"
     old_deleted = 0
 
     list_proc = run(
@@ -356,7 +356,7 @@ def main():
     if not BACKUP_KEY:
         raise RuntimeError("BACKUP_ENCRYPTION_KEY not set — refusing to upload credentials in plaintext")
     log("--- Encrypting backup (AES-256, rclone crypt) ---")
-    ENC_REMOTE = "sabiniano_gdrive_crypt"
+    ENC_REMOTE = "hermes_gdrive_crypt"
     enc_remote = f"{ENC_REMOTE}:{backup_name}.enc"
     # ponytail: 2 attempts / 60s backoff — 2AM runs die on transient Wi-Fi/IPv6 drops otherwise
     uploaded = False
@@ -395,7 +395,7 @@ def main():
     # remote (outside the crypt), so anyone with Drive access can decrypt — that is the
     # tradeoff the owner chose to make recovery possible without a second device.
     log("--- Escrowing crypt credentials ---")
-    escrow_remote = "sabiniano_gdrive:Hermes Backup Keys"
+    escrow_remote = "hermes_gdrive:Hermes Backup Keys"
     escrow_failures = []
     for local_path, escrow_name in ((BACKUP_KEY_PATH, "backup.key"), (RCLONE_CONFIG, "rclone.conf")):
         if not local_path.exists():
