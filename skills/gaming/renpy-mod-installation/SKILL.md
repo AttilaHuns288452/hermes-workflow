@@ -156,9 +156,18 @@ if sys.platform != "win32":
 
 Keep a `.bak` of the original: a submod update overwrites these helpers.
 
+A bundled helper **binary** is the same story with a different runner: an `.exe`
+whose header starts `MZ` and which `file` reports as "Zip archive, with extra
+data prepended" is a launch4j wrapper carrying its own `jre/` — run it with
+`wine`, not the system `java` (a current JVM cannot build its tray icon).
+Smoke-test it under Xvfb for ~20 s and confirm the child `javaw ... <MainClass>`
+process stays up before wiring it to a submod button.
+
 ### 6d. Python 2 compatibility in bundled runtime shims
 
 Ren'Py 6.99 executes game Python as Python 2. A module name that looks like an ordinary string literal can still be compiled as `unicode` by the game's source encoding, and Python 2's `types.ModuleType` rejects it. When creating a synthetic compatibility module, pass an explicit byte string (`str("module_name")`) and compile before boot-testing; do not infer compatibility from a Python 3 host check.
+
+The same synthetic module is the right home for a live process handle: store variables are pickled into saves, so a `subprocess.Popen` kept there makes saving fail. Hold the `Popen` on a `sys.modules` holder and let store-level helpers call through it.
 
 Use a temporary `config.start_callbacks` probe for process-backed helpers: launch the helper, record its running state after a short delay, stop it, assert it is gone, log one structured result, then call `renpy.quit()`. Delete both the probe `.rpy` and generated `.rpyc` after the test so the diagnostic cannot become a permanent startup action.
 
@@ -180,8 +189,40 @@ If `..._complete` / `..._loop_finished` / a quality-pass line all precede the
 failure code, the model answered and the frontend decided otherwise. The usual
 cause is an aggregate health check over a task list that is never pruned, so one
 bad turn permanently poisons the rest. Fix it at the single dispatch entry point
-all request paths funnel through, not at each caller. Full mechanism and the
-verified MAICA call sites: `references/mas-state-unlocking.md`.
+all request paths funnel through, not at each caller. If those markers are
+**absent**, check the backend's own journal first (`journalctl --user -u <unit>`):
+a provider 400/500 there means generation failed and the frontend reported it
+honestly — patch the request builder, not the client state. Both branches, with
+the verified MAICA call sites and the in-process probe recipe:
+`references/mas-state-unlocking.md`.
+
+### 6g. Optional integration paths must be label-guarded, never static `call`s
+
+A submod that integrates with another can ship a static `call <label>` for a
+label that only exists when the other pack is installed. Guard every optional
+hop with `renpy.has_label` on the **dotted** label name and call dynamically;
+match the pack's registry name exactly (`"YouTube Music"`, not `"Youtube
+Music"` — the lookup is a case-sensitive dict hit). Audit every call site in the
+file, not just the one a bug report names. Guard rules, the dotted-label trap,
+and the dead-`del` pitfall: `references/optional-submod-integration.md`.
+
+### 6h. Triage lint into label / asset / false-positive before editing
+
+Sort lint output into three buckets: missing labels (real), missing script or
+asset files (real, check case on Linux), and "Image ... is not loadable" for an
+asset the mod decodes at runtime (a packaging false positive — verify by
+block-decoding and hashing, never re-encode). Bucket table:
+`references/optional-submod-integration.md`.
+
+### 6i. Backend module patches need both trees and a service restart
+
+When the mod is a frontend for a local backend service, the fix must land in the
+backend's installed site-packages as well as its repo source, and the running
+service keeps the old module until restarted. A green backend test suite is not
+activation. Also: local services that pass image URLs to a remote multimodal API
+must inline loopback/private URLs as data URIs — the provider cannot fetch
+`127.0.0.1`. Patch locations, restart-and-verify order, and the loopback vision
+failure shape: `references/maica-backend-integration.md`.
 
 ### 7. Verify by the mod framework's own registry, then boot-test
 Do not call it installed because the files are present. The mod framework (MAS and similar) writes its registry on every boot:
@@ -213,9 +254,17 @@ reinstalling moves it.
 
 Force the state with a **setup shim**, not by editing the save and not by
 driving the GUI: one `init 999 python:` file in `game/Submods/` that appends an
-idempotent function to `config.start_callbacks`. Guard every mutation on the
-current value so it no-ops once satisfied, and log each change through the
-framework's own logger so verification is a grep.
+idempotent function to `config.start_callbacks`, `config.after_load_callbacks`
+**and** `config.interact_callbacks`. Guard every mutation on the current value so
+it no-ops once satisfied, and log each change through the framework's own logger
+so verification is a grep.
+
+All three hooks are required: `start_callbacks` fires only when a new game
+starts, and continuing a save runs `after_load_callbacks` instead — while the
+framework rebuilds its event/selection databases from the save during that load,
+so a start-only unlock is gone the moment anyone continues a save, which is every
+normal session. The `interact_callbacks` entry is the cheap belt for late
+rebuilds: two dict lookups per interaction.
 
 Pitfalls specific to this step:
 - When the framework validates derived state on startup, unlocking the event is
@@ -233,7 +282,10 @@ Pitfalls specific to this step:
   pass, and require `LOAD COMPLETE | <new value>` with no `RESTORED` line.
   Silence on the write path is never proof it stuck: confirm it survives a
   **second** launch.
-- Verify by reading the framework log, not by screenshots of the game window.
+- Verify by reading the framework log or a state dump, not by screenshots of the
+game window. The log proves a topic contract; it says nothing about menu
+visibility, so for a menu gate boot headless with a one-shot diagnostic shim that
+prints the predicate results (`references/mas-state-unlocking.md`).
 - **If the gate is in code, read the compiled script — do not set
   plausible-sounding flags.** `game/*.rpyc` is `zlib` after a short header, so
   `python3 -c "import zlib,sys; d=open(f,'rb').read(); print(zlib.decompressobj()
@@ -251,10 +303,53 @@ Pitfalls specific to this step:
 - **Config callbacks run before the chapter router reads its flags**, and
   redeclaring `label start` collides with the game's own — it does not redirect,
   it just leaves you at the main menu (`label start` only runs on New Game
-  anyway). Use `config.start_callbacks` to mutate state, then let the game's own
-  branch decide.
-- Concrete MAS API names, the affection encode format, and the verification
-  greps: `references/mas-state-unlocking.md`.
+  anyway). Use the setup shim's callbacks (start plus after-load) to mutate
+  state, then let the game's own branch decide.
+- **A locked topic is invisible, not "available later".** The "Hey, Monika..."
+  menu lists only `Event.filterEvents(evhand.event_database, unlocked=True,
+  pool=..., aff=..., flag_ban=EV_FLAG_HFM)`, so a pooled topic that a submod
+  unlocks only *after* it has been seen can never be opened (chicken-and-egg).
+  Games are a second database with its own gate: `mas_games.game_db`, shown when
+  `mas_isGameUnlocked(prompt)` passes (`unlocked` AND `checkConditional()` AND
+  `checkAffection()`), reached by the `P` hotkey or the Play button. Base MAS
+  ships Chess, Piano, NOU and MonikaRPG locked (Chess normally needs XP level 8
+  or 100 games played). Set the event object's `unlocked = True` in the shim;
+  never report the menu as broken.
+- Concrete MAS API names, the affection encode format, the event-database gates,
+  the headless state-dump recipe and the verification greps:
+  `references/mas-state-unlocking.md`.
+
+### 9b. Describing installed submod content ("what is this submod?")
+
+Answer from the event registration and the pack's own files, never from the
+folder name, the README, or a one-line grep of a topic's opening sentence —
+those describe an unreachable stub as a working feature.
+
+```bash
+grep -n 'Event(' -A10 game/Submods/<Mod>/*.rpy | grep -E 'category|pool|unlocked|random'
+grep -rn 'Submod(' game/Submods/<Mod>/          # no hit => never in Settings -> Submods
+```
+
+Reachability, per event:
+
+| Registration | What the user must actually click |
+|---|---|
+| `pool=True, unlocked=True` | Talk → "Hey, Monika…" → `<category>` |
+| `pool` absent | Talk → **Unseen** first time, then **Repeat conversation** |
+| `pool=True, unlocked=False` | Nothing — see `references/mas-state-unlocking.md` |
+| `random=True` | Nothing; it arrives unprompted |
+
+A topic's `category="Monika"` does **not** place it in the Monika submenu —
+`pool` decides that, so a category string quoted as a menu path sends the user
+hunting for an entry that isn't there. Packs without a `Submod(...)` call are
+invisible in Settings → Submods however large their content is.
+
+Read each topic's whole label before summarizing it: bulk packs commonly ship
+several topics whose bodies are the same "still working on it" placeholder, and
+"save" features often write into the install root (`config.renpy_base`) rather
+than the save dir. Report both — a user who loses a drawing to that assumption
+files it as a bug. Additional packs on this install, and the reporting shape:
+`references/submod-content-inventory.md`.
 
 ### 10. Leave a launcher and a README where they are findable
 Ship a `play.sh` in the install root (set the discrete-GPU vars when the box has a hybrid GPU) plus a desktop entry, and a README that states every layer and its source, what was quarantined and why, and how to reach the backend/config. This user wants the artifact in the install root **and** copied to `~/Downloads`, with the README pointing at it.
@@ -275,7 +370,9 @@ Ship a `play.sh` in the install root (set the discrete-GPU vars when the box has
   instantly with `singleton.SingleInstanceException: Another instance is already
   running` and the message names the lock path (under the scratch/TMPDIR dir).
   Delete that file after a `kill -9`, before the next launch — it is a stale
-  lock, not a second process.
+  lock, not a second process. The same lock blocks `compile` and `lint`, so when
+  a QA boot legitimately holds it, run tooling under its own `TMPDIR` instead of
+  deleting a lock a live process owns.
 - **Read the content, not the styling, before claiming a state change worked.**
   A modded UI reuses its character-specific chrome everywhere: Monika's pink
   dialogue box can render over the ordinary chapter-0 narration, so "pink box
@@ -286,8 +383,10 @@ Ship a `play.sh` in the install root (set the discrete-GPU vars when the box has
   the queue lived in `characters/*.gift`, one directory listing away. When the
   user reports a symptom you already dismissed, distrust the surface signal you
   used and go count the actual source of truth.
+- **A headless probe boot on the LIVE save directory mutates the user's persistent state.** Ren'Py writes `_mas_game_crashed` / `closed_self` during ch30 startup; killing a QA boot leaves `_mas_game_crashed=True` with `closed_self=False`, and the user's next real launch shows a spurious "Another crash?" greeting. Always boot QA with `--savedir <scratch dir>` seeded from a COPY of the live save set, never `~/.renpy/<Game>` directly. If a probe already contaminated it, repair only the flag it changed through the framework's persistent API on a copy (back up first, atomically replace, then verify the next greeting is not the crash branch) — do not delete or bulk-edit persistent.
 - **Never report "boots clean" from the absence of `traceback.txt` alone.** Background-thread exceptions (mod updaters, network pollers) go to stdout only and leave the game running. Capture stdout and grep it: `./play.sh > /tmp/run.log 2>&1` then `grep -cE 'Exception in thread|Traceback' /tmp/run.log`. Reporting clean on a file check that cannot see the failure erodes the user's trust in every later claim.
 - **A mod's folder name is often a hardcoded path.** When a pack hardcodes `Submods/<Name>/...` and you installed it under a longer zip-derived name, symlinking looks right and breaks the boot (dual path). Rename the directory to what the script asks for.
+- **Search the install before searching the web for a mod name.** Names users remember are mangled as often as not. One pass over the tree settles whether the thing exists at all: `find . -iname '*<frag>*'`, `grep -ril <frag> game/Submods --include=*.rpy`, plus the zlib pass over every `.rpyc` (grep the decompressed text). Zero hits in all three means it is not installed: say so and ask for the link or screenshot, instead of chasing spelling variants online.
 - **Stale `.rpyc` beats a deleted `.rpy`.** Ren'Py prefers compiled bytecode when the source is gone, so removing a broken mod's `.rpy` alone keeps resurrecting it. Move the `.rpyc` too, or delete it after editing a `.rpy` so the change actually compiles.
 - **Merging over an existing tree needs a baseline.** Running the same merge script twice makes every asset look like a collision, so "N reskins stashed" becomes meaningless. Rebuild the tree from a clean base before a final authoritative run, and quote the numbers from that run only.
 - **Submods built for a different mod version fail as a wave, not a single bug.** Hardcoded statements the engine no longer parses, duplicate ids, missing assets — expect to quarantine a meaningful percentage of any large compilation and say so up front rather than promising the whole pack works.
@@ -295,7 +394,13 @@ Ship a `play.sh` in the install root (set the discrete-GPU vars when the box has
 
 ## Related files
 - `references/mas-state-unlocking.md` — MAS state API (`_grant_aff`,
-  `mas_unlockEVL`, `_seen_ever`), the setup-shim pattern, encoded affection, and
-  the log greps that prove a gated feature unlocked.
+  `mas_unlockEVL`, `_seen_ever`), the setup-shim pattern and its three hooks,
+  the topic/game database gates, the headless state-dump recipe, encoded
+  affection, and the log greps that prove a gated feature unlocked.
+- `references/optional-submod-integration.md` — label guards for optional hops, dotted-label and exact-registry-name traps, and lint triage into real vs packaging-false-positive.
+- `references/maica-backend-integration.md` — MAICA stack wiring, local provider slot, patching both source and site-packages, service restart verification, and the loopback image/vision failure.
+- `references/submod-content-inventory.md` — reachability flags (`pool`,
+  `unlocked`, `random`), how to describe a pack without inventing menu paths,
+  and the packs already documented on this install.
 - `renpy-vn-crash-fixes` — runtime/compile crash triage, `errors.txt` vs `traceback.txt`, and `scripts/quarantine_renpy_submods.py`.
 - `llm-provider-wiring` — wiring a backend-backed submod to your own model tiers, keys, and auth.

@@ -76,6 +76,16 @@ delivery. Checkpoint files carry state for recovery; they are not stopping point
 When a wave finishes and waves remain, keep executing — the mission ends at
 done + QA + verified + deployed, not at the first green batch.
 
+## Rating and before/after reports (standing user requirement)
+
+When asked what changed or to rate a deliverable, answer with evidence, not adjectives:
+
+- **Per-area BEFORE/AFTER table.** One row per dimension that actually changed — UI polish, responsiveness, auth, data correctness, error/stale states, security, testing, demo readiness, production readiness — each row naming the concrete behavior, not a vibe.
+- **Numeric per-area scores plus one overall score PER DELIVERY TARGET.** Demo-ready and production-ready score differently and both numbers are stated; a single blended score hides which of the two the reader is getting, and users read the low production number as the honest one anyway.
+- **Rating inherits the completion rule.** Every score is justified by what ran this turn: test counts from the final run, build artifact path and size, deploy status. A worker's summary is not a rating input.
+- **Close with what blocks the next point**, separated into missing hardware/integrations, unverified paths, and release or signing gaps. Distinguish "no hardware exists yet" (scope) from "nobody ran it on a device" (verification).
+- **No inflation for effort.** If production readiness is 6.5/10, print 6.5 and name the reason; a score that states its own ceiling is trusted, and a generous one is discounted.
+
 ## Generalized Lessons (validated on real projects)
 
 - Client-side "slot available" checks don't prevent double allocation → scarce resources need authoritative conflict prevention at the persistence layer (constraint/transaction), plus a real race test.

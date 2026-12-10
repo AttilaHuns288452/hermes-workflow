@@ -10,19 +10,25 @@ Drop one file in `game/Submods/` and let the engine run it every launch:
 
 ```python
 init 999 python:
-    def _setup_once():
-        log = mas_submod_utils.submod_log
+    def _ensure():
         try:
             # ...idempotent fixes...
         except Exception as exc:
-            log.error("setup failed: {}".format(exc))
+            store.mas_submod_utils.submod_log.error(
+                "setup failed: {}".format(exc))
 
-    config.start_callbacks.append(_setup_once)
+    config.start_callbacks.append(_ensure)        # new game
+    config.after_load_callbacks.append(_ensure)   # save load (the normal path)
+    config.interact_callbacks.append(_ensure)     # belt: repairs a late rebuild
 ```
 
 Why `init 999`: it runs after every content mod has registered its events and
-APIs. Why `config.start_callbacks`: it fires once the game is up, outside the
-GUI, so it can touch `persistent` and `store` safely.
+APIs. Why all three hooks: `config.start_callbacks` fires only when a new game
+starts; continuing a save runs `config.after_load_callbacks` instead, and the
+framework rebuilds its event databases from the save during that load. A
+start-only shim therefore looks verified on a test boot and is silently undone
+for the user. `interact_callbacks` costs two dict lookups per interaction and
+repairs anything rebuilt later.
 
 Rules:
 - Guard every mutation with the current value (`if cur < 30:`), so re-running is
@@ -81,6 +87,77 @@ it still holds on a second launch. Affection also decays while the game is
 closed (an absence penalty), so a launch may legitimately read a few points
 below target and be topped back up by the shim — that is not the revert bug.
 
+## Two databases, two gates
+
+| Item | Where / how it is gated |
+|---|---|
+| talk/topic menu | `store.evhand.event_database`, keyed by eventlabel. "Hey, Monika..." shows only `Event.filterEvents(evhand.event_database, unlocked=True, pool=pool, aff=mas_curr_affection, flag_ban=EV_FLAG_HFM)` |
+| minigames | `store.mas_games.game_db` (event code `GME`). Shown only when `mas_isGameUnlocked(prompt)` passes: `unlocked` AND `checkConditional()` AND `checkAffection()` |
+| reaching the games | `P` hotkey or the Play button -> `mas_pick_a_game` |
+
+Consequences worth knowing before blaming the menu:
+
+- A topic registered `unlocked=False` is invisible, and a pooled topic that the
+  submod unlocks only *after it has been seen* can never be reached.
+- Base MAS ships Chess, Piano, NOU and MonikaRPG locked; Chess normally needs XP
+  level 8 or 100 games played, so a fresh or neglected save never shows it even
+  though the engine binary is present and executable.
+
+Unlock the event object itself in the shim:
+
+```python
+store.mas_games.getGameEVByPrompt("Chess")        # games, looked up by prompt
+ev = store.evhand.event_database.get("<label>")    # topics, by eventlabel
+if ev is not None and not ev.unlocked:
+    ev.unlocked = True
+```
+
+## Verifying a menu gate without the GUI
+
+The framework log says nothing about menu visibility and a screenshot proves
+nothing. Boot the game headless with a throwaway diagnostic submod that prints
+the predicate results, then delete it.
+
+```bash
+cd <install> && timeout -k 5 100 xvfb-run -a -s "-screen 0 1280x800x24" \
+  env SDL_AUDIODRIVER=dummy LIBGL_ALWAYS_SOFTWARE=1 ./DDLC.sh
+```
+
+`game/Submods/zzz_games_diag.rpy` — `init 1001` so its callbacks are appended
+after the `init 999` shim (config callbacks run in append order, so this one sees
+the post-shim state), one-shot dump, then it removes itself:
+
+```python
+init 1001 python:
+    def _diag():
+        import io
+        fh = io.open("/tmp/mas_diag.txt", "a", encoding="utf-8")
+        try:
+            fh.write(u"chess=%r shimeji=%r\n" % (
+                store.mas_isGameUnlocked("Chess"),
+                "monika_shimeji" in Event.filterEvents(
+                    store.evhand.event_database, unlocked=True, pool=True,
+                    aff=store.mas_curr_affection, flag_ban=store.EV_FLAG_HFM)))
+        finally:
+            fh.close()
+        config.interact_callbacks.remove(_diag)
+
+    config.interact_callbacks.append(_diag)
+```
+
+Expect `chess=True shimeji=True`. Delete both the `.rpy` and its generated
+`.rpyc` afterwards.
+
+Read live state from `store.evhand.event_database` / `store.mas_games.game_db`,
+never from `persistent.event_database`: the persistent copy holds serialized
+**tuples**, so `persistent.event_database[k].unlocked` raises `'tuple' object has
+no attribute 'unlocked'` and reads like a broken shim. Likewise
+`mas_isGameUnlocked` is a store-level function (`store.mas_isGameUnlocked`), not
+a member of `store.mas_games`. Kill the test run by a **bracketed** pattern
+(`pkill -f "lib/linux-x86_64/[D]DLC"`): an unbracketed pattern matches your own
+shell's command line and SIGTERMs the script that is running it (exit -15, which
+reads like a crash in the test).
+
 ## Read the compiled script when the gate is in code
 
 `game/*.rpyc` is `zlib` after a short header. No decompiler needed for
@@ -136,6 +213,46 @@ which is the single entry point every request path funnels through.
 
 Reproduce/verify by sending two messages back to back: the failure appears on the
 second even though the first succeeded.
+
+## Backend generation failure wears the same mask
+
+`operation_failed` has two unrelated causes, so read the backend before editing
+the frontend:
+
+```bash
+journalctl --user -u maica-backend --since "2 hours ago" \
+  | grep -iE "error|exception|Traceback" | tail -20
+```
+
+- Journal clean, `maica_core_complete` present → client state bug (section
+  above).
+- `openai.BadRequestError` / 500 in the journal → the model call never
+  succeeded; the frontend is innocent and every retry fails the same way.
+
+Concrete instance: mi_maica assembles `responses.create` kwargs in
+`maica_utils/connection_utils.py::completions_to_responses` and forwards
+`frequency_penalty` / `presence_penalty` / `seed` through `extra_body`. The
+opencode-go relay rejects those on `/responses` (`frequency_penalty: requires a
+native Responses target`). Drop all three in that one function (the only gate
+before `responses.create`) and `systemctl --user restart maica-backend`.
+
+Prove it without the game, through the app's own client:
+
+```python
+from maica.maica_utils.gvars import G
+from maica.maica_utils.connection_utils import AiConnectionManager
+
+G.A.OPENAI_TIMEOUT = "90"          # the service loads .env; a bare import does not
+conn = await AiConnectionManager.async_create(
+    api_key=KEY, base_url=URL, name="probe", model=MODEL, caps=["completion"])
+conn.default_params(frequency_penalty=0.44, presence_penalty=0.34,
+                    extra_headers={"x-opencode-session": "probe"})
+await conn.make_completion(input=[{"role": "user", "content": "Reply OK."}])
+```
+
+A reply here that matches what the user should see is the fix verified on the
+product path; the same call with the penalties left in reproduces the 400
+exactly. Re-apply the patch after any mi_maica reinstall.
 
 ## Registered API keys live in a flat JSON file
 

@@ -51,16 +51,16 @@ prior, and a future reader must be able to verify that from the output.
 Treat `n < 2` live trades as **no evidence** — sample std is undefined for one
 observation.
 
-## Jev: a decision model, not a chat model
+## Decision models: a different surface from chat
 
-Jev (`typesafe/jev`, pinned `typesafe/jev-1.14.0`) answers typed questions with
-probabilities and never produces text. Different surface from chat: it is **not**
-reachable on a `/chat/completions` style endpoint and does not appear in a normal
-model list.
+`jev-1.14`, `gpt-6-luna-decision` and `gemini-decision-1` answer typed questions
+with probabilities and never produce text. They are **not** reachable on a
+`/chat/completions` style endpoint (400 `ModelProtocolUnsupported`), and their
+transport is a system-one path on the gateway that serves them.
 
 ```
-POST /provider/v1/systemone
-{ "model": "typesafe/jev",
+POST {gateway}/systemone          # OpenCode Go: /zen/go/v1/systemone
+{ "model": "jev-1.14",
   "state": <text or JSON>,
   "questions": {
     "name": {"type": "noul"|"choice"|"score",
@@ -71,8 +71,10 @@ POST /provider/v1/systemone
 ```
 
 `noul` = probability of yes. `choice` = one of your named options plus the full
-distribution. `score` = position on an ordered rubric. Roughly $0.04/M input and
-sub-cent per call at ~400 tokens.
+distribution. `score` = position on an ordered rubric. Cost ranges from `0` on a
+subscription plan (OpenCode Go reports `billing_source: go`) to ~$0.04/M input on
+a metered endpoint. Gateway paths, billing pools and the 422/402 error
+signatures live in the `llm-provider-wiring` skill, opencode-go section.
 
 ### Where it earns its place
 
@@ -88,7 +90,8 @@ sub-cent per call at ~400 tokens.
 | **Sanity-checking numbers already computed** | normal order rated "broken" at p_wrong 0.71 but **confidence 0.07**; genuinely absurd order only 0.88 | low-confidence verdicts are noise; as a blocker it stops normal trading. Only usable as a high-confidence alarm, never as a gate |
 | **Ranking candidate experiments** | **0.20-0.31 confidence** even across a deliberately diverse shortlist | it has seen no outcomes for those candidates, so it has no basis to rank them — and says so. Forcing it produces arbitrary ordering wearing a model's clothing |
 
-General rule: **Jev is a judge, not a source of information.** It cannot improve
+General rule: **a decision model is a judge, not a source of information.** It
+cannot improve
 direction (a trained model reads the same features), sizing (arithmetic), or cost
 (measured from the book). Its accuracy is bounded by the state you hand it, so
 integrate it only where the input is something the code does not already compress

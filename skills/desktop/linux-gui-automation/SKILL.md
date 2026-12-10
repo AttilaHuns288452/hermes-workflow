@@ -15,7 +15,8 @@ readings come from vision.** Never the reverse.
 1. Find the target window: `xdotool search --name '<title fragment>'`; get its
    screen origin with `xdotool getwindowgeometry` (Position = window origin).
 2. Capture with `gnome-screenshot -f /tmp/x.png` (full 1920x1080 = 1:1 pixel
-   mapping); if that binary is absent, `ffmpeg -loglevel error -f x11grab
+   mapping; ImageMagick `import` is usually absent, so these are the two
+   captures to reach for); if that binary is absent, `ffmpeg -loglevel error -f x11grab
    -video_size 1920x1080 -i :0 -frames:v 1 -y /tmp/x.png` gives the same
    1:1 root grab with no extra package. Get click coordinates DETERMINISTICALLY: PIL crop → grayscale →
    dark-pixel count per row/column to locate text rows, button edges, menu
@@ -91,10 +92,21 @@ readings come from vision.** Never the reverse.
   windowactivate --sync → click → ffmpeg grab` in ONE command is the only sequence whose screenshot
   actually contains the effect of the click; splitting the capture into its own call yields a picture of
   the host app and reads as "the click missed", sending you into coordinate debugging that was never wrong.
-- `gnome-screenshot -w` (window capture) renders GL/composited windows as a
-  solid black frame while the app displays fine — always capture the full
-  screen and crop to the window geometry (step 2); a black crop means wrong
-  capture mode, not a broken app.
+- `gnome-screenshot -w` (window capture) renders GL/canvas windows (games,
+  video, 3D viewers) as a solid black frame while the app displays fine, but
+  Electron/Chromium windows capture correctly — judge the FILE before changing
+  modes: a few-hundred-KB image vision can read is good, a uniform-black one
+  means capture the full screen and crop to the window geometry (step 2). A
+  black crop means wrong capture mode, not a broken app.
+- **One app can own several X windows with the SAME title.** Electron and
+  Chromium apps register tiny helper windows (10x10, 200x200) beside the real
+  1800x990 one, so `xdotool search --name '<app>' | head -1` can hand you a
+  helper: `windowactivate` on it fails with
+  `XGetWindowProperty[_NET_WM_DESKTOP] failed` and the capture that follows
+  shows whatever else was on screen — which reads as "the app is broken" and
+  sends you debugging the wrong layer. Rank every hit by `getwindowgeometry`
+  area, act on the largest on-screen one, and read the captured image before
+  diagnosing anything.
 - A locked screensaver silently eats clicks AND corrupts captures: full-desktop
   screenshots show the lock-screen wallpaper with a clock, and vision then
   answers "this is not the expected page / wrong image was attached" — a misread
@@ -184,6 +196,34 @@ integration has GUI-only lifecycle rules:
 - The extension's control-center window changes the transport (HTTP while
   open, file-based when closed) — its menu entry often appears only while the
   module runs.
+
+## Privileged authentication prompts (sudo / polkit)
+
+Agent terminals have no tty, so `sudo` has nowhere to prompt and `pkexec` can
+sit forever waiting for an agent that never displays. A working desktop
+pattern:
+
+1. Write an askpass helper. The password goes to sudo, never through you:
+   ```sh
+   #!/bin/sh
+   exec zenity --password --modal --title="Admin password" --text="$1"
+   ```
+2. Run the WHOLE privileged command under ONE `sudo -A` invocation in the
+   background, then raise the dialog, because it opens behind a fullscreen app:
+   ```bash
+   DISPLAY=:0 SUDO_ASKPASS=~/askpass-zenity.sh \
+     sudo -A bash /path/setup.sh          # terminal background=true
+   W=$(xdotool search --name "Admin password" | head -1)
+   xdotool windowraise "$W"; xdotool windowactivate "$W"
+   ```
+
+- One invocation matters: sudo timestamps are per terminal, so authenticating
+  in one call does not authorize `sudo -n` from another call.
+- `ksshaskpass`, even when `/usr/bin/ssh-askpass` points at it, rejects sudo's
+  prompt with "Unable to parse phrase"; zenity works.
+- Poll the job by its own session status or the log it writes, not
+  `kill -0 <pid>` from a non-root shell: EPERM makes a live root process look
+  dead.
 
 ## Verify
 

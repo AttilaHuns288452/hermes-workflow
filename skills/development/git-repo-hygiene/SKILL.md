@@ -1,6 +1,6 @@
 ---
 name: git-repo-hygiene
-description: Use when committing or pushing changes to any repo.
+description: Use when committing/pushing or auditing a repo for secrets.
 version: 1.0.0
 author: Hermes Agent (Nous Research)
 license: MIT
@@ -13,7 +13,7 @@ metadata:
 
 # Git Repo Hygiene
 
-Standing rules for committing and pushing changes to any repo — especially Windows-origin repos (CRLF on disk, no `.gitattributes`) and public remotes. Load before any commit-and-push flow. Deploy/hosting is `web-development/publish-site`; repo operations are `github/github-repo-management` (both user-owned — do not duplicate them here).
+Standing rules for committing and pushing changes to any repo, and for auditing an existing public repo for leaked secrets — especially Windows-origin repos (CRLF on disk, no `.gitattributes`) and public remotes. Load before any commit-and-push flow, and before answering whether a public repo is safe to expose. Deploy/hosting is `web-development/publish-site`; repo operations are `github/github-repo-management` (both user-owned — do not duplicate them here).
 
 ## Always-On Rules
 
@@ -26,6 +26,7 @@ Standing rules for committing and pushing changes to any repo — especially Win
    git diff --cached | grep -inE "sk-[a-zA-Z0-9]{16,}|api[_-]?key['\" ]*[:=]['\" ]*[a-zA-Z0-9]{20}"
    ```
    Masked placeholder prefixes (`sk-xxx...`, `sk_live_...`) and env-var NAMES (`key_env: FOO_API_KEY`) are fine; key values are not. Config templates reference keys by env var name only.
+   - **This staged-diff check is not a history audit.** When the question is "is our public repo safe from private secrets", run the full evidence stack in `references/public-repo-secret-audit.md`: current tracked tree, every git object ever committed, sensitive filenames ever added, and GitHub secret-scanning status plus alerts. Use `scripts/scan_git_history_secrets.py` for the history pass; a clean staged diff and 0 GitHub alerts with scanning disabled are not evidence.
 6. **A path-limited `git add <dir>/` (or a glob like `git add frontend/*.mjs`) stages only files INSIDE that directory/pattern** — a root-level file sharing the stem (`server/` vs `server.js`, `api/` vs `api.js`, root `pay_smoke.mjs` vs `frontend/*.mjs`) is silently missed and the commit ships without it, so the new endpoint 404s in production while the code exists locally. Stage explicit paths for both the directory and its root-level namesake, and read the commit's own file list (`git show --stat`) against the files you edited before declaring anything shipped. When a bulk edit touched many files, diff the edited-file count you expect against `git diff --cached --name-status` before `git commit` — a glob that came up short is invisible until a post-push `git status` shows the leftovers (recovering needs `git commit --amend` + `--force-with-lease`).
 7. **Keep multi-line commit messages out of the driver's own string literal.**
    When git runs from a script or a tool call, a message with paragraphs inside a

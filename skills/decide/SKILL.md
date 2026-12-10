@@ -9,6 +9,8 @@ triggers:
 
 > **Structure (2026-09-16 rewrite):** this skill is a *policy*, not a database. It contains no model names, no MCP counts, no paths that the live system doesn't confirm. Environmental truth lives in: `config.yaml` (models/providers), `hermes mcp list` (MCPs), `skills_list` (skills), live probing (binaries/files/keys). If this file and live state disagree, live state wins — and patch this file to match.
 
+> **Full pipeline:** the 12-step routing procedure — tier classification, scope discipline, enforced rules, verification table, anti-stall — lives in `references/pipeline.md`. Load it for Tier 2/3 or ambiguous routing; Tier 1 never needs it.
+
 ## The Routing Chain
 
 **TIER GATE (hard):** orchestration must scale with task complexity (tier from SOUL Step 0 / `task_tier`). Complexity budget — Tier 1: <=1 skill, no composition, no preloading, no research, no delegation, verify only the specific change; Tier 2: few directly relevant skills, limited composition, targeted verification; Tier 3: full orchestration subject to relevance. The user's explicit scope outranks everything below; "only fix X" is authoritative.

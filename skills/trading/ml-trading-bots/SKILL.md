@@ -94,6 +94,19 @@ bot that logged signals for weeks while executing nothing.
    negative. Integrate it only where the input is something the code has not
    already compressed into a number; see `references/adaptive-loop.md` for the
    measured scorecard of which slots it wins and which it loses.
+
+   **Wire every decision point through ONE transport helper.** The judge is
+   called from several places (entry veto, news materiality, order sanity,
+   hypothesis pick), and each caller expects `None` on failure so it can keep
+   working. That fail-open contract is why a moved endpoint degrades silently:
+   every slot loses its judgment at once and the logs still look plausible. One
+   `systemone(state, questions, model)` function should own key loading, URL,
+   session header and parsing; secondary consumers import it instead of
+   copy-pasting the HTTP call. Assert **model identity** in the daily selfcheck:
+   the `model=` string must name the model that actually answered (`luna/...`,
+   `jev/...`), not a label hardcoded before the swap. A layer that quietly fell
+   back to a weak chat model still passes a "can it reject?" test, so identity
+   is the check that catches the fallback.
 7. **A one-sided gate is a throughput ceiling, not a filter.** A long-only bot
    with "enter only above the 200-day" takes ZERO trades in a downtrend — not
    fewer, none — so the evidence loop cannot advance however long it runs. Before
@@ -269,6 +282,11 @@ the artifact they will read. Keep the superseded version under an obvious name
 say plainly which number was wrong, why, and what replaced it. "I found a bug in
 my own significance testing" is the most valuable sentence in such a report —
 lead with it rather than burying it.
+
+**A written status claim goes stale like any other measurement.** Re-probe a
+failing check before repeating the previous report's diagnosis; a "layer X is
+dark" note can outlive its bug, and repeating it keeps a fixed system documented
+as broken.
 
 ## References
 - `references/adaptive-loop.md` — continuous allocation vs promotion cliffs, precision-weighted evidence blending, and the measured scorecard for a decision-model (Jev) judgment layer: which slots it wins, which it loses, and how to probe for it

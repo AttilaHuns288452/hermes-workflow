@@ -72,6 +72,28 @@ WHERE key LIKE 'gateway.admission.result.v1.%'
 
 Never run that while a turn is in flight — those rows are the settlement record. Offline only.
 
+**Two more columns are pure duplication.** In this install `messages.reasoning` and
+`messages.reasoning_content` were byte-identical in every populated row (76,097 of 76,097, about
+181 MB). The pair is written by the model layer, so the cleanup is safe and repeatable; run it in the
+offline maintenance script before VACUUM:
+
+```sql
+UPDATE messages SET reasoning_content = NULL
+WHERE reasoning IS NOT NULL AND reasoning <> '' AND reasoning = reasoning_content;
+```
+
+`system_prompts` has no timestamp column (`hash`, `prompt` only), so age-based pruning is not
+possible. Delete the prompts no session references:
+
+```sql
+DELETE FROM system_prompts
+WHERE hash NOT IN (SELECT system_prompt_hash FROM sessions WHERE system_prompt_hash IS NOT NULL);
+```
+
+Measured 98 of 650 rows; safe because an unreferenced prompt can never be displayed again. Together
+with the admission blobs and the reasoning column this was about 445 MB of the 1.8 GB file, reclaimed
+only after VACUUM.
+
 ## Offline optimize recipe
 
 `hermes sessions optimize-storage` refuses while anything holds the DB, and the gateway is always a
@@ -82,7 +104,12 @@ holder.
    log's tail, not just the fact that the script ran.
 2. Launch detached so the job survives the app it kills:
    `systemd-run --user --collect --unit=<name> --on-active=30s /bin/bash <script>`, and let the
-   script sleep a grace period so the user can read the last message.
+   script sleep a grace period so the user can read the last message. When you are running INSIDE
+   the session the job will interrupt, schedule it after the turn instead:
+   `systemd-run --user --unit=hermes-optimize-<stamp> --on-active=20min <script>`, confirm with
+   `systemctl --user list-timers | grep hermes-optimize`, and tell the user the gateway restarts and
+   they lose the connection for the duration. Put the pre-VACUUM cleanup (admission blobs, duplicate
+   reasoning, unreferenced prompts) inside the script, after the DB is offline.
 3. Script order: stop gateway (`--yes`) → wait for `fuser <db>` to go empty (abort and relaunch if it
    does not) → `sqlite3 <db> ".backup '<snapshot path>'"` (mandatory before VACUUM) → prune stale
    admission blobs → `hermes sessions optimize-storage --yes` → **`sqlite3 <db> "PRAGMA

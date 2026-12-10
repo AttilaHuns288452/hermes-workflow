@@ -132,7 +132,7 @@ hermes skills tap add REPO  Add a GitHub repo as skill source
 ### MCP Servers
 
 ```
-hermes mcp serve            Run Hermes as an MCP server
+hermes mcp-serve            Run Hermes as an MCP server (1.0+; the old `mcp serve` subcommand is gone)
 hermes mcp add NAME         Add an MCP server (--url or --command)
 hermes mcp remove NAME      Remove an MCP server
 hermes mcp list             List configured servers
@@ -361,7 +361,7 @@ Edit with `hermes config edit` or `hermes config set section.key value`.
 | Section | Key options |
 |---------|-------------|
 | `model` | `default`, `provider`, `base_url`, `api_key`, `context_length` |
-| `agent` | `max_turns` (90), `tool_use_enforcement` |
+| `agent` | `max_turns` (90), `tool_use_enforcement`, `reasoning_effort` (read at runtime by `resolve_reasoning_config`; `hermes config get` may warn it is unrecognized — a schema gap, not a dead key) |
 | `terminal` | `backend` (local/docker/ssh/modal), `cwd`, `timeout` (180) |
 | `compression` | `enabled`, `threshold` (0.50), `target_ratio` (0.20) |
 | `display` | `skin`, `tool_progress`, `show_reasoning`, `show_cost` |
@@ -369,7 +369,7 @@ Edit with `hermes config edit` or `hermes config set section.key value`.
 | `tts` | `provider` (edge/elevenlabs/openai/minimax/mistral/neutts) |
 | `memory` | `memory_enabled`, `user_profile_enabled`, `provider` |
 | `security` | `tirith_enabled`, `website_blocklist` |
-| `delegation` | `model`, `provider`, `base_url`, `api_key`, `max_iterations` (50), `reasoning_effort` |
+| `delegation` | `model`, `provider`, `base_url`, `api_key`, `max_iterations` (`null` = uncapped in 1.0; set 250 for a hard cap), `reasoning_effort` |
 | `checkpoints` | `enabled`, `max_snapshots` (50) |
 
 Full config reference: https://hermes-agent.nousresearch.com/docs/user-guide/configuration
@@ -497,6 +497,8 @@ hermes config set approvals.mode off         # bypass everything (not recommende
 Per-invocation bypass without changing config:
 - `hermes --yolo …`
 - `export HERMES_YOLO_MODE=1`
+
+`approvals.mode` can be persisted back to `off` by a gateway restart or the desktop YOLO toggle. After any restart, verify `hermes config get approvals.mode`; do not assume the file still says `smart`.
 
 Note: YOLO / `approvals.mode: off` does NOT turn off secret redaction. They are independent.
 
@@ -836,12 +838,40 @@ and logs — avoids shell-escaping backslashes in bash.
 9. **Profiles resolve credentials ONLY from their own `.env`.** A key present in the root `.env` (and visible in `hermes auth list`) is invisible to `--profile <name>` turns; they die with `No usable credentials found for provider '<p>' ... reads keys only from its own .env`. Any provider you point a profile at needs its key appended to `profiles/<name>/.env` — do it for every profile whose `model.provider` you changed, not just the one that complained. Prove with a real turn: `hermes -p <profile> -z "Reply with exactly: OK"`.
 10. **"Replace model X with Y everywhere" is a provider migration, not a string swap.** Model ids are provider-scoped: one provider may serve the id and another may 403 it as PAYG-only or list it under a different id. Change `model` + `provider` (+ `base_url`) as one unit on every surface (main config, delegation, moa, auxiliary.*, fallback_providers, each profile, each cron job), then prove by parsing the configs and by reading a live run's session row. Full sweep, transform rules, semantic verifier, and live-proof commands: `references/model-provider-fleet-swap.md`.
 
-**Editing `~/.hermes/config.yaml` programmatically**: the `patch`/`write_file` tools refuse it (security-gated). Copy to a backup, edit via a Python heredoc in `terminal`, then `yaml.safe_load`-validate before finishing — and prefer targeted line edits over yaml load→dump (dump drops comments and reorders keys).
+**Editing `~/.hermes/config.yaml` programmatically**: `patch`/`write_file` may refuse it (security-gated). Use `execute_code` with a `ruamel.yaml` round-trip (`YAML(); preserve_quotes=True`), back up first, write to `<file>.tmp`, then `os.replace` — this preserves comments and prevents a `pre_tool_call` hook from reading a half-written config (which can raise a spurious profile-binding error). Validate with `yaml.safe_load` and `hermes config get <key>`. Prefer targeted edits over a PyYAML load→dump (dump drops comments and reorders keys).
 
 ### Changes not taking effect
 - **Tools/skills:** `/reset` starts a new session with updated toolset
 - **Config changes:** In gateway: `/restart`. In CLI: exit and relaunch.
 - **Code changes:** Restart the CLI or gateway process
+
+### Plugin lifecycle operations
+
+Inventory/update/adopt/disable rules — interactive tool-add confirmation, symlink update blockers, plugin-declared MCP servers, and the gateway-restart hook caveat — are in `references/plugin-lifecycle.md`. Read it before changing any plugin; `hermes plugins list --json` plus `check-updates` are the truth, and `plugins.enabled` / `plugins.disabled` in config are the state.
+
+### Plugin dashboard pane shows "API error" or a 500
+
+Plugin backends (`dashboard/plugin_api.py`) run inside the Hermes web/gateway process, and their route class caps JSON responses at 2 MiB. A large inventory/coverage payload therefore fails as a generic 500; the real cause is only in the gateway log: `response of N bytes exceeds the 2097152 byte cap`. Fix the producer (cap the row lists, add `*Total` counts, return a summary, keep the full document in the sealed artifact) rather than raising the cap. Full diagnosis, bounded-response pattern, conflict-message whitelist, and reload/test commands: `references/plugin-dashboard-api-debugging.md`.
+
+Reload and verification rules that decide whether an edit is live:
+- The control-socket `reload-plugins` verb re-discovers plugin handlers, but dashboard API routes mount at web-server import time. A changed `plugin_api.py` or service module needs a gateway/app restart.
+- The Desktop loads UI code from `~/.hermes/desktop-plugins/<name>/plugin.js`. Sync the source edit there or use Capabilities -> Plugins -> Rescan.
+- `hermes plugins doctor <plugin-path> --ci` validates one plugin. With no target it treats the current directory as the plugin and errors when cwd is not a plugin.
+- A catalog update replaces the plugin directory. Check `hermes plugins check-updates` and re-apply local edits after updating, or keep them in an idempotent ensure script.
+
+### Desktop Chats list shows only Pinned
+
+Nothing was lost: non-pinned sessions are nested under the collapsible **Agents**
+group in the Chats list panel, which starts collapsed, so only Pinned, Group
+chats and the Agents header (with a count badge) are visible. Click the Agents
+header to expand sessions under their agent; pinned rows are deliberately
+excluded from the recents list, so the two sections never duplicate.
+`Ctrl+Shift+F` (`Search chats…`) searches every session regardless of section or
+pin state.
+
+Diagnose from the store before believing a UI report:
+- `sqlite3 ~/.hermes/state.db "SELECT source,COUNT(*),SUM(pinned),SUM(hidden),SUM(archived) FROM sessions GROUP BY source"` — only a handful of rows are pinned on a normal install, so "I only see pinned chats" is a collapsed section, not mass pinning.
+- `subagent`, `oneshot`, `cron`, `kanban` and `tool` sessions dominate `last_activity_at` ordering but are hidden from every picker. Never infer what the sidebar should show from a raw `ORDER BY last_activity_at DESC` — filter those sources out first or the newest visible row looks far older than the table says.
 
 ### Packaged desktop black or blank window
 Treat a black packaged window as a renderer failure until visual evidence proves otherwise. First capture the live window with `computer_use` (`capture`, `mode: vision`) and refresh `list_windows` after every relaunch because PID/window targets become stale. Then inspect the newest tail of `~/.hermes/logs/desktop.log` and `desktop-chromium.log` for `render-process-gone`, `Renderer failed to load`, `webContents became unresponsive`, GPU-process failures, and invalid-opcode traps from `journalctl -k -b`; a healthy backend port does not prove that the renderer is alive. For packaged builds, CDP is intentionally unavailable, so use desktop capture for visual QA and do not infer UI state from process existence alone. Before changing flags, verify the packaged `dist/index.html` exists and every relative `src`/`href` asset it declares exists; after any config or launch-flag change, fully restart the packaged app and recapture twice, including a delayed capture, requiring visible app content rather than only window controls. If the evidence still shows a renderer crash or blank surface, report it as unresolved instead of claiming the GUI is fixed.
@@ -1094,13 +1124,22 @@ installed into one is invisible to the others. Install per tier with
 3. System `python3` — unused by Hermes itself; only matters for bare-subprocess integrations.
 
 Run tests with a generation venv python + `PYTHONPATH` at the repo root. The runtime python aborts
-bare pytest runs because its bootstrap gate (`activate_dependencies`) exits first:
+bare pytest runs because its bootstrap gate (`activate_dependencies`) exits first. Generation venvs
+are uv-built and ship WITHOUT pip, so seed it once:
 ```bash
 GP=$(ls -d ~/.hermes/installs/*/environments/*/venv/bin/python | head -1)
+"$GP" -m ensurepip --upgrade
+"$GP" -m pip install pytest pytest-asyncio psutil   # ruamel.yaml is already present
 cd ~/.hermes/hermes-agent && PYTHONPATH=. "$GP" -m pytest tests/foo/test_bar.py -o 'addopts=' -q
 ```
+`tests/home_io_guard` refuses I/O against the real `~/.hermes`; gateway-lock and similar suites
+otherwise fail with `TEST BUG: file I/O against the REAL hermes home`. Run with a throwaway home:
+```bash
+T=$(mktemp -d); mkdir -p "$T/.hermes"
+HOME="$T" HERMES_HOME="$T/.hermes" PYTHONPATH=. "$GP" -m pytest tests/foo/test_bar.py -q
+```
 Manual installs in tiers 1-2 do not survive `hermes update` / environment rebuilds — re-apply after
-updates, exactly like local source patches.
+updates, exactly like local source patches. Re-run `ensurepip` + the pip line after every rebuild.
 
 **Windows contributors:** `scripts/run_tests.sh` currently looks for POSIX venvs (`.venv/bin/activate` / `venv/bin/activate`) and will error out on Windows where the layout is `venv/Scripts/activate` + `python.exe`. The Hermes-installed venv at `venv/Scripts/` also has no `pip` or `pytest` — it's stripped for end-user install size. Workaround: install pytest + pytest-xdist + pyyaml into a system Python 3.11 user site (`/c/Program Files/Python311/python -m pip install --user pytest pytest-xdist pyyaml`), then run tests directly:
 
@@ -1155,7 +1194,7 @@ Types: `fix:`, `feat:`, `refactor:`, `docs:`, `chore:`
 `hermes update` resets uncommitted working-tree edits — a hand-patched fix silently vanishes and the original bug returns. Make every local patch to `~/.hermes/hermes-agent/` durable in three moves:
 
 1. **Patch + guard test.** Keep the fix as a minimal text edit AND leave one small test that fails when the edit is gone (assert the patched branch/schema/type in the touched function).
-2. **Re-apply script.** A `~/.hermes/scripts/ensure_<topic>_patches.py` that checks an end-state signature, re-applies exact old→new text swaps when missing, and exits non-zero when repair fails. Run it after every `hermes update`. Pattern: `ensure_agent_patches.py` (agent code) and `ensure_meeting_patches.py` (Discord adapter). Keep swap anchors byte-exact to the unpatched source (multi-line strings: triple-quote + one backslash + newline) and prove the repair arm once against pre-patch text, or it silently never runs — details in `references/local-patch-workflow.md`.
+2. **Re-apply script.** A `~/.hermes/scripts/ensure_<topic>_patches.py` that checks an end-state signature, re-applies exact old→new text swaps when missing, and exits non-zero when repair fails. Run it after every `hermes update`. Pattern: `ensure_agent_patches.py` (agent code) and `ensure_meeting_patches.py` (Discord adapter). Keep swap anchors byte-exact to the unpatched source (multi-line strings: triple-quote + one backslash + newline) and prove the repair arm once against pre-patch text, or it silently never runs — details, including post-update re-apply recovery, in `references/local-patch-workflow.md`.
 3. **Verify live, not on disk.** A patched file proves nothing about the running process — tool schemas and prompts materialize at process start. Confirm with runtime evidence before declaring the fix active; full evidence chain in `references/local-patch-workflow.md`.
 
 ### Dependency security remediation

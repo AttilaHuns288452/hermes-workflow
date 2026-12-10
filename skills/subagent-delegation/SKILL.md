@@ -34,7 +34,13 @@ Decide the delegation split BEFORE any hand edits: when the work decomposes into
 
 **Direct is fine:** ≤3-line diffs, bounded one-off ops, Hermes-internal maintenance (skills/config/cron/scripts), when delegation overhead exceeds the work.
 
+**On a multi-part mission the parent does not edit product source at all.** Once the user has framed the work as a mission ("fix the whole thing", "audit and repair"), the orchestrator's own hands are for reading, reconciling evidence, and editing its own surfaces (skills, config, cron) — every product/game/app file change goes to a child, including the ones that look like a one-line patch. The loophole above ("delegation overhead exceeds the work") is the one the user closes explicitly: a single `.rpy` label or a five-line engine fix still ships through a specialist, because the point is cost and a clean review trail, not the individual diff's size. If a child blocks on something environmental (a lock, a missing tool), fix the environment or steer the child — do not take the edit over.
+
+**Residual defects stay on the mission until dispatched.** When final QA passes the core criteria but names one remaining confirmed defect, that is not a finish line: dispatch the residual fix (and, for anything touching shipped content, an independent read-only re-audit) before reporting the whole install clean. Report the split honestly — "core acceptance passed, N residual item(s) dispatched" — instead of summarizing the passes and letting the open item disappear into a TODO.
+
 **Known constraint:** delegate children can time out writing one huge file in a single go. For big single-file builds, instruct sectioned writes (write the skeleton, then append sections).
+
+**Dispatch payload:** a batch rejected with `Task N is missing a 'goal'` while every entry plainly carries one is a payload-shape rejection, not a bad brief. Re-send the same entries with only `goal`, `context` and `profile` — drop `output_schema` and any other extra keys — and dispatch; do not rewrite the briefs to chase it.
 
 ## Brief Discipline
 
@@ -116,7 +122,7 @@ When two children touch one tree, a child that discovers a concurrent writer and
 
 Recognise that shape and act on its FINDINGS instead: such a report is usually packed with measured evidence (overflow px, font sizes, decode results) gathered without a single write, and the parent can apply the fix safely once the other writer lands. Never re-dispatch the refusing child to "actually do it" while a sibling still writes the same path — that converts a correct refusal into the collision it avoided.
 
-## Re-dispatch after mid-task failure
+## Mid-flight scope overrides
 
 When the user overrides scope mid-flight (an "ignore the previous X, just do Y" message), steer every live child immediately (`action=steer`) with the new contract and an instruction to delete the superseded machinery — un-steered children keep finishing the old spec and their output arrives as work you must undo.
 
@@ -159,6 +165,40 @@ Full recipes in `references/` of this skill.
 ## Model-Switch Rule
 
 Don't switch models per-task unless the current one demonstrably fails (timeout on large writes, repeated malformed output). First remedy: smaller briefs / sectioned writes, not a different model. Provider fallback is config-automatic.
+
+**A stale `delegation.model` reproduces the same failure in every child.** When
+children fail at the provider with a model rejection that reads like a bad brief
+("didn't answer after N attempts", instant errors, empty reports), read the
+config before rewriting any brief:
+
+```bash
+hermes config get delegation.model; hermes config get delegation.provider
+hermes config get delegation.base_url
+```
+
+Then probe that exact model on that exact route with a one-token completion. A
+pin left over from an older provider or plan fails every dispatch identically
+while direct probes of other models on the same key still return 200 — the
+brief was never the problem, and re-briefing burns the fan-out.
+
+Fix the CONFIG default (`hermes config set delegation.model <name>`), not only
+per-call `model=` pins. Children dispatched by later turns and later sessions
+resolve `delegation.model`, so a per-call pin leaves the trap armed for the next
+run. Confirm the fix from the routed model named in the next completion banner —
+if it differs from what you set, something else is still routing.
+
+Two riders on that rule:
+
+- **The rejection banner's stated reason can be wrong.** A batch failing with
+  `rejected by provider … HTTP 400: not a valid model ID` while a direct
+  one-token completion of that exact model on that exact route returns 200 means
+  the banner is not proof of an invalid model. Probe the route, then treat the
+  failure as routing/quota and keep the named model pinned; do not switch models
+  to dodge a banner that contradicts a working probe.
+- **A user-named delegation route is authoritative.** When the user says to
+  delegate only through a specific model/provider, that pin holds for the
+  mission. Diagnose and repair that route (config default, key, quota) rather
+  than silently switching to a more convenient model.
 
 ## Deliver What Was Authorized — Offer the Alternative, Don't Substitute
 

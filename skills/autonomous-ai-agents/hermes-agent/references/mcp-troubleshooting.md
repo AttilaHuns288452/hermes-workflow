@@ -94,6 +94,18 @@ mcp_servers:
     # ... rest of config preserved for reference
 ```
 
+## `hermes mcp test` shows more tools than the agent has
+
+`hermes mcp test <name>` probes the SERVER and prints its full tool list. It does not apply
+`mcp_servers.<name>.tools.exclude` or deferral, so a trimmed server (Vercel: 296 server tools vs 111
+registered) reads as untrimmed. Judge the agent-visible surface from `hermes mcp list` (the
+`-N excluded` column) and from the tool catalog, not from `mcp test`. A successful test proves
+transport only, never that a specific tool works.
+
+A plugin-declared MCP server that collides with the same name in `config.yaml` is skipped with
+`Portable MCP server '<name>' conflicts with native config; skipping`. Keep the native entry (it is
+testable via `hermes mcp test`); the warning is expected, not a failure.
+
 ## Diagnostic Commands
 
 ```bash

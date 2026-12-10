@@ -80,8 +80,9 @@ curl -s -X POST -H 'X-API-Key: lr_local_hermes_9621' -H 'Content-Type: applicati
   -d '{"text":"...","file_source":"mydoc.md"}' http://127.0.0.1:9621/documents/text
 
 curl -s -H 'X-API-Key: lr_local_hermes_9621' http://127.0.0.1:9621/documents/pipeline_status
-curl -s -X POST -H 'X-API-Key: lr_local_hermes_9621' -H 'Content-Type: application/json' \
-  -d '{"limit":10,"page":1}' http://127.0.0.1:9621/documents/paginated
+# delete by id: the method is DELETE, not POST (POST returns 405)
+curl -s -X DELETE -H 'X-API-Key: lr_local_hermes_9621' -H 'Content-Type: application/json' \
+  -d '{"doc_ids":["doc-..."]}' http://127.0.0.1:9621/documents/delete_document
 ```
 
 ## Pitfalls
@@ -150,12 +151,22 @@ curl -s -X POST -H 'X-API-Key: lr_local_hermes_9621' -H 'Content-Type: applicati
   `python3 ~/.hermes/scripts/lightrag_retry_failed.py`, which re-derives each
   file from its `file_source` and resubmits it. Both eventually reach
   `failed: 0`.
-- **Incremental replacement must distinguish 409 causes.** A 409 whose body says
-  the source already exists is a document-identity conflict, not pipeline
-  backpressure. Delete the matching old document, wait for the destructive job to
-  finish, then retry the new text; only mark the stamp after the insert succeeds.
-  The bridge now does this and raises after exhausted retries instead of stamping
-  a batch it never accepted.
+- **Incremental replacement: the 409 recovery path has three traps.** A 409 whose body says the
+  source already exists is a document-identity conflict, not pipeline backpressure.
+  (a) `DELETE /documents/delete_document` takes the DELETE method with `{"doc_ids": [...]}`; a POST
+  returns **405**, so a handler written with the shared POST helper silently fails forever.
+  (b) `POST /documents/paginated` answers `{"detail":"API Key required"}` even with `X-API-Key`, and
+  the old lookup fetched only page 1 of 567 docs, so it could never resolve a source outside the
+  first page. Resolve source to doc id from the local
+  `~/.hermes/lightrag_db/kv_store_doc_status.json` (`file_path` field) instead; it is complete and
+  authoritative.
+  (c) The server can return **409 while still enqueuing the rest of the batch**. Re-POSTing the whole
+  batch then re-conflicts with the docs it just accepted. Pre-delete any source already present in
+  doc status, wait for the deletion, then POST; on 409 verify every source now exists before
+  accepting the batch, and let the next run reconcile anything genuinely missing.
+  `wait_idle` must check `destructive_busy` as well as `busy`, or it returns while a delete is still
+  running. Do not call a busy pipeline "stuck" from a 60-second sample: check `job_name` and
+  `latest_message` first, an 8-document extraction can legitimately run for many minutes.
 - Large index syncs can take a while. Run them detached when they exceed the current turn budget; use `status` to verify completion.
 - Server RSS settles around 1.3 GB for a 32k-node graph; storage on disk ≈650 MB
   (the LLM response cache is most of it — drop `ENABLE_LLM_CACHE` only if disk

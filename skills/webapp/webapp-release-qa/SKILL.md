@@ -47,6 +47,8 @@ Source priority when references disagree: **latest product video = behavior/flow
 
 ### 3. Per-role live walkthroughs
 
+Accounts come from evidence, not memory: locate the seed (`SEED_EMAIL`/`SEED_PASSWORD`), recover what an earlier session created with `session_search`, and verify the password against the live store (hash check or a real sign-in) before the run — recipe in `demo-account-recovery`.
+
 One session per role, natural user sequence (login → core journey → edit → logout → re-login), verifying at each step: correct screen, validation, DB mutation, resulting state, persistence after refresh. Then stress each role: empty submits, double-clicks, stale pages, back button, wrong routes, manipulated IDs, cross-user access attempts.
 
 Role-scoped information requirements ("a doctor must never see clinic

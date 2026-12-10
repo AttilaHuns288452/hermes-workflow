@@ -106,6 +106,12 @@ Skip any step = lying, not verifying
 ❌ Trust agent report
 ```
 
+**Interrupted or abandoned worker:** a worker that exits without recording a result
+leaves no claim at all — its edits are unknown state, not partial success. A half-applied
+patch typically leaves a new symbol (service method, error type, route handler) with no
+caller, so grep the SYMBOL across the tree and check imports and wiring instead of only
+confirming the file changed. Keep other workers off that lane's files until it reports.
+
 ## Inherited claims are hypotheses, not evidence
 
 A prior report is a CLAIM. A previous turn's summary, a handoff, a task brief's

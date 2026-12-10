@@ -41,6 +41,18 @@ Session management (rename/archive/prune) lives in `session-librarian`.
 8. **Verify**: extracted count vs source count, spot-check exact strings against the
    artifact, secret scan clean.
 
+## One session, end to end (setup delta reports)
+
+When asked "what happened in session <id>" or "before and after of our setup", reconstruct that one session instead of searching keywords.
+
+1. **Find the row** by id prefix:
+   `sqlite3 -line ~/.hermes/state.db "select id, source, model, substr(title,1,90), datetime(started_at,'unixepoch','localtime'), datetime(last_activity_at,'unixepoch','localtime'), message_count, tool_call_count from sessions where id like '<prefix>%' or session_key like '<prefix>%';"`
+   Desktop ids are `local-<sha256>`, CLI ids are `<YYYYMMDD>_<time>_<hex>`. The `sessions` schema uses `started_at`, NOT `created_at`.
+2. **Read the real prompts** with `role='user' and active=1`. Most `user` rows in a long agent session are gateway notices (`[ASYNC DELEGATION BATCH`, `[IMPORTANT: ... completed`); a continuation session may hold exactly one genuine message, and that one names the goal.
+3. **If the session was compacted**, the newest `assistant` row containing `[CONTEXT COMPACTION` is the best record of the middle of the run (bulk extraction drops these rows; single-session reconstruction mines them). Redirect it to a file first (100k+ chars), then read `## Goal`, `## Completed Actions`, `## Active State`, `## Blocked`, `## Key Decisions`, `## Errors & Fixes`. Assistant messages after that timestamp carry the final outcome.
+4. **The "after" column comes from live probes, not the transcript.** For a setup delta, re-read configs and profiles, counts, `git rev-parse HEAD` vs `origin/master`, and per-plugin doctor results; label facts transcript-vs-live. Keep unresolved findings (`NOT_RUN`, declared-but-unregistered hooks, dependency advisories) in a separate Open list. A compaction summary's "completed" lines are claims, not proof.
+5. **Model truth is the session row plus the runtime banner**, not `config.yaml model.default`: the desktop composer can run a session on a different model than the configured default. Report both when the question touches routing.
+
 ## Pitfalls
 
 - **Multi-line `content` corrupts line-based parsing** of sqlite output — the

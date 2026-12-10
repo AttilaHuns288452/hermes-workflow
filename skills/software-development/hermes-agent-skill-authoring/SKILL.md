@@ -125,6 +125,7 @@ POSIX-only signals to search for in `scripts/`: `fcntl`, `termios`, `pty`, `os.f
 ## Size Limits
 
 - Full SKILL.md: ≤ 100,000 chars enforced (`MAX_SKILL_CONTENT_CHARS`), but target **~100 lines for a simple skill, ~200 for a complex one**. Peer skills sit at 8-14k chars.
+- **An over-limit SKILL.md cannot be patched at all** — `skill_manage` validates the whole file and refuses the edit, so a one-line fix is impossible. Split it by `##` sections into `references/<area>.md`, replace the body with an index table, and archive the full copy before editing. Plan the split first; it is not a workaround to apply after the refusal.
 - Bulky or branch-specific material goes in `references/*.md`, `templates/`, or `scripts/` — pointed to from SKILL.md, not inlined.
 - Don't expect the model to inline-write parsers or non-trivial logic every call — ship a helper script in `scripts/` and reference it by path.
 

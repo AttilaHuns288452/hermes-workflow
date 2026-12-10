@@ -22,3 +22,27 @@ Interpretation: patched source + post-patch processes + fresh-context probe pass
 ## Committing a durable patch set
 
 A repo's pre-commit lint can run a STRICTER config than the project's own lint (e.g. a `ruff.pre-commit.toml` that enables rules `pyproject.toml`'s `[tool.ruff.lint]` deliberately disables). When committing durable local patches whose text must stay byte-identical to the re-apply anchors, never let an auto-fix (`ruff --fix`, formatter) rewrite them to satisfy that gate — it desyncs `local_patches.diff` and the exact-text swap anchors, so the re-apply arm mis-fires after the next `hermes update` and the working tree silently loses the fix. Either commit `--no-verify` (when the gate is style-only and the guard tests — the real correctness check — pass), or apply the fix, regenerate the diff (`git diff > local_patches.diff`), and re-prove the anchors. A cosmetic lint gate must not be allowed to rewrite a re-apply contract.
+
+## After a `hermes update` (patch re-apply recovery)
+
+`hermes update` does not preserve the working tree exactly:
+
+- `updates.non_interactive_local_changes: stash` stashes tracked edits, moves to the update target, and re-applies them. **Untracked files are not restored**, and a tracked test edit can be dropped when the new base changed nearby. Expect the patch set to return *mostly*, not exactly.
+- `updates.auto_switch_parked_branch: true` moves off a parked patch branch to the update target; the branch and its commits stay behind, and the checkout ends detached or on the target.
+- **"Already up to date" is not a version proof.** On a non-tracking branch the updater can report current while `origin/main` is thousands of commits ahead. Read `pre_update` / `post_update` SHAs from `~/.hermes/logs/update_receipts/update_*.json`.
+
+Recovery procedure:
+
+1. `git status -sb`, `git log --oneline -3`, `git describe --tags --always`; compare with the receipt.
+2. Branch at the new HEAD: `git checkout -b local-patches-<version>`.
+3. Restore dropped untracked files from the previous patch commit: `git show <old>:tests/... > tests/...`. For a modified test file, `git show <old> -- <path> | git apply --3way`; skip if the new base rewrote that region.
+4. **Compile-check every re-applied Python file** with `python -m py_compile <files>`. A bad re-apply ships a syntax error that the RUNNING gateway masks because it imported the module before the break; the canary is a fresh process (`hermes skills list` is a cheap one). A working tool call in the current session proves nothing about the file on disk.
+
+   Then run the restored tests. A major update can move modules (`tools.tool_search` → `tools.deferral`) or add attributes that old fakes lack (`agent.provider`); `py_compile` passes while the test import or assertion fails. Fix the TEST to the new API — do not revert the source patch. The generation-venv + temp-home runner is in the `hermes-agent` Testing section.
+5. `git add -A && git commit --no-verify` when the pre-commit gate is style-only (it must not rewrite the re-apply anchors), then `git status --short` must be empty.
+6. Set `updates.pre_update_backup: quick` if it is `false`; a major jump with no pre-update archive has no rollback point.
+7. Diff the re-applied file against the OLD patch commit, not only HEAD: context drift can produce valid syntax with wrong semantics.
+
+After any post-start commit, `hermes config` / `hermes cron` print a "pulled new code but did not restart running gateways" warning on **stderr**. Stdout (including `--json`) stays clean, so do not treat it as a broken command; it clears on the next gateway restart and is cosmetic when the commit touched only tests or docs.
+
+A patch set committed on a branch is also the only source for restoring untracked files after the next update.

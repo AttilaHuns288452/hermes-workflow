@@ -41,7 +41,7 @@ Mobile tooling on this box (set up and build-verified 2026-11-16): `node v26.8.1
 matters for scripts). Verify before a build:
 
 ```bash
-echo $ANDROID_HOME                       # /home/attila/Android/Sdk
+echo $ANDROID_HOME                       # ~/Android/Sdk
 command -v sdkmanager adb                # both resolve
 npx expo run:android                     # gradle comes from the wrapper; no system gradle
 ```
@@ -76,14 +76,26 @@ plus Expo Go on a phone needs none of the native toolchain.
 | Writing a native module or config plugin | `references/expo-module.md` (+ `references/expo-module/`) |
 | Native code inside an existing native app | `references/expo-brownfield.md` (+ `references/expo-brownfield/`) |
 | Dev builds on a real device | `references/expo-dev-client.md` |
+| Native OAuth (Google), standalone APK, phone-to-local-API | `references/expo-native-auth-apk.md` |
 | iOS App Clip | `references/expo-app-clip.md`, `references/expo-app-clip/` |
 | SDK upgrade | `references/expo-upgrade.md` (+ `references/expo-upgrade/`) |
 | Copy-paste starting points | `references/expo-examples.md`, `references/expo-examples/` |
 | Component/list/render performance rules, one file per rule | `references/react-native-performance/README.md`, then the matching rule file |
 
-3. **Verify on a device or emulator, not in a browser.** Metro green plus the app running
-   via `npx expo run:android` (or a dev client) is the bar. `npx expo start --web` proves
-   nothing about native behaviour.
+3. **Verify behaviour on a device or emulator; verify layout and accessibility on the web
+   export.** Metro green plus the app running via `npx expo run:android` (or a dev client) is
+   the bar for anything native: modules, permissions, deep links, storage, gestures.
+   `npx expo start --web` proves nothing about native behaviour, but the EXPORTED bundle is
+   the cheap reliable surface for responsive layout, hit targets and form-validation states:
+   `npx expo export --platform web --output-dir /tmp/qa-web`, serve it statically, then drive
+   Playwright/CDP at 320/360/390/430/768/1024 asserting per width —
+   `document.documentElement.scrollWidth <= innerWidth`, every interactive control's
+   `getBoundingClientRect()` height >= 44, `[aria-invalid=true]` present with its
+   `[role=alert]` message rendered inline (not overlapping the next field), and nothing
+   pushed under a fixed tab bar. RN Web's flex/absolute layouts break in exactly this sweep
+   and a device run rarely surfaces it. Recipe: `references/expo-web-export-qa.md`.
+   The Android emulator on a software-GL box SEGVs after a few input taps, so the web export
+   is often the only interactive surface available — say so instead of skipping QA.
 
 ## Hard rules
 
@@ -91,6 +103,37 @@ plus Expo Go on a phone needs none of the native toolchain.
   random runtime crash, not a version error.
 - Anything requiring custom native code needs a **dev build**; Expo Go cannot load it.
   Do not spend time trying to make an incompatible package work in Expo Go.
+- Native OAuth needs a dev build too: Expo Go cannot receive a custom-scheme redirect, and a
+  Web OAuth client rejects custom schemes outright. Register an Android client (package +
+  signing SHA-1) and use the native SDK with the Web client id as `webClientId`.
+- `EXPO_PUBLIC_*` values are inlined per bundle. Point them at a host the device can reach
+  (LAN IP), never `localhost`; a default-deny host firewall makes Expo Go hang on load.
+- A **release** APK blocks plain `http://` (Android targetSdk ≥ 28) while the same code works
+  in Expo Go and on the web: the app reports "cannot reach server" even though the host is
+  reachable. Set `expo-build-properties` → `android.usesCleartextTraffic: true`, or serve the
+  API over HTTPS. A hand-edited manifest is dropped by the next prebuild.
+- **A generated `android/`/`ios/` directory outlives the config that produced it.** `app.json`
+  is the source of truth, but a release build from an EXISTING native dir ships whatever that
+  dir was prebuilt with — change `usesCleartextTraffic`, the package name or a plugin and the
+  old `android/app/src/main/AndroidManifest.xml` still wins, so the fix "did not land".
+  Regenerate before any release build: `npx expo prebuild --platform android --clean`, then
+  grep the manifest for the value. A scratch `--output-dir` prebuild proves what the config
+  WOULD produce; only the regenerated in-tree dir proves what the next APK builds.
+- **Label every simulated value in a demo build.** A prototype that runs on a simulator must
+  say so where the value renders ("Demo data"), and must never present fabricated history as
+  live: no invented trend line, no hardcoded "88% outdoor humidity" or "online now" unless
+  the number comes from the payload. When real history does not exist yet, show the
+  first-reading / limited-data state instead of a chart. A demo whose copy implies real
+  telemetry is the defect a reviewer finds first.
+- **Custom code/OTP fields: one real input, N visual cells, and the real input must not paint.**
+  The standard pattern (a `TextInput` over six styled boxes) breaks when the input is
+  stretched with `StyleSheet.absoluteFillObject` and hidden only with `color: 'transparent'`:
+  RN Web can still paint the typed value at the input's origin, so users see the code twice,
+  small, beside the boxes. Style the real input `position: 'absolute', left: 0, top: 0,
+  width: 1, height: 1, opacity: 0, color: 'transparent', borderWidth: 0, padding: 0,
+  outlineStyle: 'none'` — it stays focusable for keyboard and `textContentType="oneTimeCode"`
+  autofill while rendering nothing. Verify by asserting the input's rect is 1x1 with computed
+  opacity 0, not by trusting transparent text colour.
 - Prefer Expo Router file-based routes for new apps; don't mix in a second navigation
   library.
 - Every native module added needs a rebuild of the dev client; reloading JS is not enough.

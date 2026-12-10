@@ -310,6 +310,8 @@ fi
 | `git push` asks for password | GitHub disabled password auth. Use a personal access token as the password, or switch to SSH |
 | `remote: Permission to X denied` | Token may lack `repo` scope — regenerate with correct scopes |
 | `fatal: Authentication failed` | Cached credentials may be stale — run `git credential reject` then re-authenticate |
+| `404` on a repo the user can open in their browser | The token cannot see it, not proof it is deleted. A fine-grained PAT (`github_pat_…`) is limited to its selected repositories even when the account has access — check `gh auth token` prefix and re-auth with the repo included, or read it through the browser session (see `github-repo-management` §11) |
+| `git ls-remote` returns `403 Write access to repository not granted` | Generic GitHub response for any repo the credential cannot see (private or nonexistent). It does not mean the repo exists with write denied |
 | `ssh: connect to host github.com port 22: Connection refused` | Try SSH over HTTPS port: add `Host github.com` with `Port 443` and `Hostname ssh.github.com` to `~/.ssh/config` |
 | Credentials not persisting | Check `git config --global credential.helper` — must be `store` or `cache` |
 | Multiple GitHub accounts | Use SSH with different keys per host alias in `~/.ssh/config`, or per-repo credential URLs |

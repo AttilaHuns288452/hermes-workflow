@@ -501,6 +501,20 @@ for g in json.load(sys.stdin):
     print(f\"  {g['id']}  {g['description'] or '(no desc)':40}  {files}\")"
 ```
 
+## 11. Private Repos: Verify Access Before Declaring a Repo Gone
+
+A 404 from `gh api repos/o/r`, `github.com/o/r`, or `git ls-remote` proves only that **this credential** cannot see the repo. When the user says they have access, never report the repo as deleted until you have checked the credential itself.
+
+GitHub returns the same "not found" for a deleted repo and a private repo you cannot see, and Hermes' own `@url:` context prefetch is unauthenticated too, so its `page_not_found` warning is not evidence either.
+
+**Diagnose in this order:**
+
+1. **Token type.** `gh auth status` can show the right account while the token is a fine-grained PAT (`github_pat_…`, ~93 chars) scoped to selected repositories, so it cannot see a repo the account can. Classic tokens (`ghp_…`, 40 chars) see everything the account can. Compare with `gh api user --jq .login` and check `gh api /user/repository_invitations` for an unaccepted invite.
+2. **User's browser is ground truth.** `browser_exec(local=True)` opens their real profile. If `github.com/o/r` renders, the repo exists and is private; the CLI credential is the problem.
+3. **Then fetch.** Use the browser session cookies to download the archive and diff the trees: `references/inspecting-external-repos.md`.
+
+`git ls-remote` replying `403 Write access to repository not granted` is GitHub's generic answer for a repo the credential cannot see. It does not mean the repo exists or that write access was refused.
+
 ## Quick Reference Table
 
 | Action | gh | git + curl |
@@ -509,6 +523,7 @@ for g in json.load(sys.stdin):
 | Create repo | `gh repo create name --public` | `curl POST /user/repos` |
 | Fork | `gh repo fork o/r --clone` | `curl POST /repos/o/r/forks` + `git clone` |
 | Repo info | `gh repo view o/r` | `curl GET /repos/o/r` |
+| Private repo access check | `gh api repos/o/r` returns 404 for token-scoped gaps | browser session, see §11 |
 | Edit settings | `gh repo edit --...` | `curl PATCH /repos/o/r` |
 | Create release | `gh release create v1.0` | `curl POST /repos/o/r/releases` |
 | List workflows | `gh workflow list` | `curl GET /repos/o/r/actions/workflows` |
