@@ -283,6 +283,7 @@ python3 scripts/bench_ops.py selfcheck      # verify the graders, then
 python3 scripts/bench_ops.py run            # 12 task classes, computed checks, token/latency telemetry
 python3 scripts/check_ops_health.py         # 24h failure ledger from cron, delegations, logs, disk, db
 python3 scripts/ops_rollup.py --hours 24    # load, models, delegation, cron, failures, infra
+python3 scripts/check_agent_readiness.py    # every agent callable + tool count + role gaps
 ```
 
 `bench_ops.py run --model <id>` pins a model so two candidates can be compared on the same tasks.

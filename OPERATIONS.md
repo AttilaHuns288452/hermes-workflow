@@ -60,6 +60,26 @@ Two lessons that generalize:
 - **Cache ratio is the cost story.** The fixed system prompt is tens of thousands of tokens on every turn. The model that had it served from cache spent 161k fresh input where a peer spent 498k, for identical completion.
 - **Never route to a model because `/models` lists it.** One listed model returned 0 input and 0 output tokens on every call, dead in about 4 seconds. Send one real completion before trusting a catalog entry.
 
+## 2b. Are all agents callable, and can they act?
+
+A profile can answer and still be unable to use a tool. `check_agent_readiness.py` proves both: it reads every profile's config, then runs one real one-shot under each profile's own `HERMES_HOME` and reports the model that answered and how many `mcp__` tools the agent can actually see.
+
+```bash
+python3 scripts/check_agent_readiness.py            # all agents, live probes
+python3 scripts/check_agent_readiness.py --config   # config only, no model calls
+python3 scripts/check_agent_readiness.py --only qa,engineering
+```
+
+It exits 1 on an uncallable agent or a role missing a capability its job needs, and prints the gap by name. Grants are ordinary config changes, so the orchestrator can fix a gap instead of reassigning work:
+
+```bash
+HERMES_HOME=~/.hermes/profiles/trading hermes config set mcp_servers.codegraph \
+  '{"command":"codegraph","args":["serve","--mcp"],"enabled":true,"connect_timeout":60,"timeout":120}'
+HERMES_HOME=~/.hermes/profiles/trading hermes mcp list | grep codegraph
+```
+
+Callable is still not the same as capable. For role-critical tools, make the agent *use* one and check the artifact: a written file, a returned symbol, a saved image.
+
 ## 3. The failure ledger
 
 `check_ops_health.py` derives failures from records the system already writes: cron executions and open incidents, delegation states, `ERROR`/`CRITICAL` log lines, disk, and `state.db` size. It does not ask an agent to self-report.
