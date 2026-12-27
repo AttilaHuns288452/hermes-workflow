@@ -13,6 +13,25 @@ graphify-out/
 lerna-debug.log*
 *.local
 # Local environment / secrets (never commit)
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.kdbx
+*.sqlite
+*.sqlite3
+*.db
+rclone.conf
+backup.key
+credentials.json
+auth.json
+id_rsa
+id_rsa.*
+id_ed25519
+id_ed25519.*
 # Local tooling state
 *.log
 logs

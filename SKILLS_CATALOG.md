@@ -1,8 +1,8 @@
 # Skill Catalog: Hermes Workflow Repository
 
-**577 repository skills · clean live-matched subset**
+**573 repository skills · clean live-matched subset**
 
-The full tree currently holds **577** `SKILL.md` files across **44** categories, mirrored directly from the maintainer's active `~/.hermes/skills` workflow (excluding heavy media packs and private/client-referencing skills).
+The full tree currently holds **573** `SKILL.md` files across **44** categories, mirrored directly from the maintainer's active `~/.hermes/skills` workflow (excluding heavy media packs and private/client/project-specific skills).
 
 > **Count rule:** the repository count is the exact number of `SKILL.md` files in `skills/`. Verify your live profile with `hermes skills list`.
 
@@ -199,12 +199,11 @@ The full tree currently holds **577** `SKILL.md` files across **44** categories,
 |---|---|---|
 | `decide` | `skills/decide/SKILL.md` | Master orchestrator that runs on every prompt, selects and sequences the appropriate skills, injects context, and enforces execution orde... |
 
-## `design/` (3)
+## `design/` (2)
 
 | Skill | Path | Description |
 |---|---|---|
 | `design-dna` | `skills/design/design-dna/SKILL.md` | Extract, define, and apply visual Design DNA (design tokens, style, visual effects) from screenshots, images, or URLs as a structured JSO... |
-| `product-site-design` | `skills/design/product-site-design/SKILL.md` | Use when building or QAing static product sites for Attila. |
 | `ui-ux-pro-max` | `skills/design/ui-ux-pro-max/SKILL.md` | Search structured UI/UX guidance for design tasks. |
 
 ## `desktop/` (2)
@@ -214,7 +213,7 @@ The full tree currently holds **577** `SKILL.md` files across **44** categories,
 | `linux-gui-automation` | `skills/desktop/linux-gui-automation/SKILL.md` | Use when a Linux GUI has no CLI/API. Drive with xdotool. |
 | `linux-hardware-troubleshooting` | `skills/desktop/linux-hardware-troubleshooting/SKILL.md` | Use when laptop backlight, RGB, or fan control fails. |
 
-## `development/` (12)
+## `development/` (11)
 
 | Skill | Path | Description |
 |---|---|---|
@@ -222,7 +221,6 @@ The full tree currently holds **577** `SKILL.md` files across **44** categories,
 | `capacitor-mobile` | `skills/development/capacitor-mobile/SKILL.md` | Use when building or fixing a Capacitor app. |
 | `demo-account-recovery` | `skills/development/demo-account-recovery/SKILL.md` | Use when asked for an app's demo or test login. |
 | `expo-mobile` | `skills/development/expo-mobile/SKILL.md` | Use when building an Expo or React Native app. |
-| `frontend-prototype-shipping` | `skills/development/frontend-prototype-shipping/SKILL.md` | Use when shipping a frontend-only brief on a UI prototype. |
 | `git-repo-hygiene` | `skills/development/git-repo-hygiene/SKILL.md` | Use when committing/pushing or auditing a repo for secrets. |
 | `llm-gateway-model-authenticity-probe` | `skills/development/llm-gateway-model-authenticity-probe/SKILL.md` | Verify if a gateway really serves the claimed model. |
 | `nextjs-hydration` | `skills/development/nextjs-hydration/SKILL.md` | Fix SSR/hydration errors in Next.js apps  -  React error |
@@ -294,12 +292,11 @@ The full tree currently holds **577** `SKILL.md` files across **44** categories,
 | `stocks` | `skills/finance/stocks/SKILL.md` | Stock quotes, history, search, compare, crypto via Yahoo. |
 | `ux-psychology` | `skills/finance/ux-psychology/SKILL.md` | UX psychology for landing, pricing, onboarding, checkout. |
 
-## `frontend-design/` (54)
+## `frontend-design/` (53)
 
 | Skill | Path | Description |
 |---|---|---|
 | `9-somboon` | `skills/frontend-design/9-somboon/SKILL.md` | Specializes in creating detailed prompts for AI image generation. |
-| `aa-style-data-site` | `skills/frontend-design/aa-style-data-site/SKILL.md` | Use when building Artificial Analysis-style data sites. |
 | `agency-grid-layout-minimal` | `skills/frontend-design/agency-grid-layout-minimal/SKILL.md` | Create a minimal agency design system with a disciplined editorial grid, oversized typography, quiet uppercase utility labels, restrained... |
 | `apple-design` | `skills/frontend-design/apple-design/SKILL.md` | 苹果设计原则与流体交互动效知识库，源自 WWDC 设计演讲，为 Web 平台翻译的 17 条交互设计原则 |
 | `blue-cloudy-clean-modern` | `skills/frontend-design/blue-cloudy-clean-modern/SKILL.md` | Create a clean modern design system with a luminous blue sky atmosphere, soft drifting cloud light, minimal white framing, and serene pre... |
@@ -670,7 +667,7 @@ The full tree currently holds **577** `SKILL.md` files across **44** categories,
 |---|---|---|
 | `xurl` | `skills/social-media/xurl/SKILL.md` | X/Twitter via xurl CLI: post, search, DM, media, v2 API. |
 
-## `software-development/` (51)
+## `software-development/` (50)
 
 | Skill | Path | Description |
 |---|---|---|
@@ -679,7 +676,6 @@ The full tree currently holds **577** `SKILL.md` files across **44** categories,
 | `api-mega-list` | `skills/software-development/api-mega-list/SKILL.md` | Search and browse the API Mega List  -  10,498 ready-to-use Apify-based APIs across 18 categories (AI, Social Media, E-commerce, Lead Gen... |
 | `artemis-mobile-testing` | `skills/software-development/artemis-mobile-testing/SKILL.md` | Use when driving real Android devices/emulators through the ARTEMIS MCP (mobile_run_task, mobile_get_device_state, mobile_diagnose) or au... |
 | `brand` | `skills/software-development/brand/SKILL.md` | Brand voice, visual identity, messaging frameworks, asset management, brand consistency. Use for brand voice, tone of voice, marketing as... |
-| `cashflow-os` | `skills/software-development/cashflow-os/SKILL.md` | Use when building, extending, or reviewing CashFlow OS. |
 | `cinnamon-desklet-development` | `skills/software-development/cinnamon-desklet-development/SKILL.md` | Cinnamon xlet development  -  desklets AND applets (GJS, Cairo, MPRIS, Clutter, PopupMenu). |
 | `code-review` | `skills/software-development/code-review/SKILL.md` | Review the changes since a fixed point (commit, branch, tag, or merge-base) along two axes: Standards (does the code follow this repo's d... |
 | `code-wiki` | `skills/software-development/code-wiki/SKILL.md` | Generate wiki docs + Mermaid diagrams for any codebase. |
@@ -805,4 +801,4 @@ The full tree currently holds **577** `SKILL.md` files across **44** categories,
 
 ## Notes
 
-**Count verification:** `find skills -name SKILL.md` currently returns 577 repository files. The active profile may expose a smaller or differently composed set. Use `hermes skills list` for live availability.
+**Count verification:** `find skills -name SKILL.md` currently returns 573 repository files. The active profile may expose a smaller or differently composed set. Use `hermes skills list` for live availability.

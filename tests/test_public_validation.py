@@ -57,6 +57,39 @@ def test_added_credential_patterns_match_examples():
     assert not find_secret_hits("fixture/SKILL.md", "documented AWS example: AKIAIOSFODNN7EXAMPLE")
 
 
+def test_extended_secret_patterns_and_sensitive_file_guards(tmp_path):
+    extended_samples = (
+        "sb_secret_" + "A" * 24,
+        "sbp_" + "a1b2c3" * 6,
+        "gsk_" + "B" * 28,
+        "whsec_" + "C" * 28,
+        "rk_live_" + "D" * 24,
+        "SG." + "E" * 18 + "." + "F" * 24,
+        "https://discord.com/api/webhooks/1234567890/" + "G" * 24,
+        "https://hooks.slack.com/services/T12345/B67890/" + "H" * 16,
+        "xapp-1-A1234567890-" + "I" * 10,
+        "123456789:" + "J" * 35,
+        "tvly-dev-" + "K" * 24,
+        "pypi-AgEI" + "L" * 32,
+        "redis://default:" + "M" * 20 + "@example.test:6379",
+    )
+    for sample in extended_samples:
+        assert find_secret_hits("fixture/SKILL.md", sample), f"missed {sample[:12]}"
+
+    (tmp_path / ".env.example").write_text("KEY=\n", encoding="utf-8")
+    (tmp_path / ".env").write_text("KEY=1\n", encoding="utf-8")
+    (tmp_path / "backup.key").write_text("x\n", encoding="utf-8")
+    (tmp_path / "link").symlink_to(tmp_path / ".env.example")
+
+    errors: list[str] = []
+    validate_repo.check_symlinks_and_sensitive_files(errors, root=tmp_path)
+    joined = "\n".join(errors)
+    assert ".env:" in joined
+    assert "backup.key:" in joined
+    assert "link:" in joined
+    assert ".env.example:" not in joined
+
+
 def test_secret_scan_does_not_ignore_a_credential_just_because_line_says_scan():
     leaked = "This scan found Bearer " + "A" * 32
     assert find_secret_hits("fixture/SKILL.md", leaked)

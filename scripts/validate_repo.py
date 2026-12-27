@@ -7,8 +7,10 @@ configuration and metadata, not third-party vendored project fixtures.
 """
 from __future__ import annotations
 
+import os
 import pathlib
 import re
+import subprocess
 import sys
 import yaml
 
@@ -135,6 +137,37 @@ def check_documented_count(errors: list[str]) -> None:
                 errors.append(f"{rel}: documented skill count {number} != actual {skill_count}")
 
 
+SENSITIVE_FILE_RE = re.compile(
+    r"(^|/)\.env($|\.)|\.(pem|key|p12|pfx|jks|kdbx|sqlite|sqlite3|db)$|"
+    r"(^|/)(rclone\.conf|backup\.key|id_rsa|id_rsa\.[^/]+|id_ed25519|id_ed25519\.[^/]+|credentials\.json|auth\.json)$",
+    re.I,
+)
+
+
+def check_symlinks_and_sensitive_files(errors: list[str], root: pathlib.Path | None = None) -> None:
+    target = root if root is not None else ROOT
+    if root is None:
+        result = subprocess.run(
+            ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+            cwd=target,
+            check=True,
+            capture_output=True,
+        )
+        rels = [pathlib.Path(os.fsdecode(item)) for item in result.stdout.split(b"\0") if item]
+    else:
+        rels = [p.relative_to(target) for p in target.rglob("*")]
+    for rel in rels:
+        path = target / rel
+        posix = rel.as_posix()
+        if path.is_symlink():
+            errors.append(f"{posix}: tracked symlink is not allowed in public repo")
+            continue
+        if posix == ".env.example" or posix.endswith("/.env.example"):
+            continue
+        if SENSITIVE_FILE_RE.search(posix):
+            errors.append(f"{posix}: sensitive filename is not allowed in public repo")
+
+
 def main() -> int:
     errors: list[str] = []
     for path in tracked_config_files():
@@ -144,6 +177,7 @@ def main() -> int:
             errors.append(f"{path.relative_to(ROOT)}: YAML parse failed: {exc}")
     check_config_template(errors)
     check_public_paths(errors)
+    check_symlinks_and_sensitive_files(errors)
     check_documented_count(errors)
     if errors:
         print(f"VALIDATION FAILED: {len(errors)} issue(s)")

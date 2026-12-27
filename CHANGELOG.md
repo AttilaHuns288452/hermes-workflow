@@ -2,6 +2,21 @@
 
 Dated entries, newest first. Convention: `date — headline`, then bullets grouped by what changed and why.
 
+## 2026-12-27: Security hardening and private-project skill removal
+
+- **Removed out-of-repo symlink and 4 private single-project skills:** deleted the `skills/figma`
+  symlink and 4 private/client/project-specific skills (`577 -> 573` skills across `44` categories)
+  so no private repo URLs, live deployment hosts, or backend project identifiers stay in `HEAD`.
+- **Expanded secret and artifact guards:** added 13 modern credential/webhook patterns (Supabase,
+  Groq, Stripe webhook/restricted keys, SendGrid, Discord/Slack webhooks, Slack app tokens, Telegram
+  bots, Tavily, PyPI, and credentialed `mysql`/`redis`/`amqp` URIs) to `scripts/audit_skills.py`
+  (shared with `scripts/audit_public_secrets.py`). Added tracked-symlink and sensitive-filename checks
+  to `scripts/validate_repo.py` with regression tests in `tests/test_public_validation.py`.
+- **Hardened `.gitignore` and CI triggers:** added explicit deny rules for `.env.*`, key/cert
+  files, SQLite databases, credential files, and SSH keys, and expanded
+  `.github/workflows/public-quality.yml` path triggers to cover `startup-os/**`, `team/**`,
+  `AGENTS.md`, and `CHANGELOG.md`.
+
 ## 2026-12-27: Mirror remaining 254 clean live skills
 
 - **Skills: 325 -> 577 across 44 categories:** mirrored 254 additional clean, lightweight live skills
@@ -11,11 +26,9 @@ Dated entries, newest first. Convention: `date — headline`, then bullets group
   (`SKILL.md`, `_meta.json`, `skill-card.md`) and `skills/github/` (`SKILL.md`,
   `gh-address-comments.SKILL.md`, `gh-fix-ci.SKILL.md`, `yeet.SKILL.md`) while keeping
   `skills/github/DESCRIPTION.md` and all nested child skill directories.
-- **Kept 13 live skills local-only:** excluded 2 heavy media asset packs (`directing-stickman-videos`
-  752.59 MB, `video-shotcraft` 70.74 MB; 823.33 MB combined) and 11 private/client-referencing skills
-  (`ecc-bridge`, `subagent-delegation`, `conflict-coaching`, `evidence-based-coaching`,
-  `expo-android-apk`, `vercel-deployment`, `visual-only-restyle`, `ecosystem-runbook`,
-  `web-research`, `silent-failure-audit`, `gadgetwise-qa-pitfalls`).
+- **Kept private and oversized live skills local-only:** excluded 2 heavy media asset packs
+  (823.33 MB combined) and 15 private/client/project-specific skills (including the 4 removed in the
+  security hardening pass above).
 - **Updated index and docs:** regenerated `SKILLS_CATALOG.md` and updated counts in `README.md`
   and `AGENTS.md`.
 

@@ -51,6 +51,19 @@ SECRET_PATTERNS = [
 
     r"postgres(?:ql)?://[^\s:@]+:[^\s@]+@",  # credentialed DB URLs
     r"mongodb(?:\+srv)?://[^\s:@]+:[^\s@]+@",
+    r"sb_secret_[A-Za-z0-9_-]{20,}",     # Supabase secret key
+    r"sbp_[a-f0-9]{30,}",                # Supabase personal access token
+    r"gsk_[A-Za-z0-9]{24,}",             # Groq API key
+    r"whsec_[A-Za-z0-9]{24,}",           # Stripe webhook secret
+    r"rk_live_[A-Za-z0-9]{20,}",         # Stripe restricted live key
+    r"SG\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{20,}",  # SendGrid API key
+    r"https://(?:ptb\.|canary\.)?discord(?:app)?\.com/api/webhooks/\d+/[A-Za-z0-9_-]{20,}",  # Discord webhook
+    r"https://hooks\.slack\.com/services/T[A-Z0-9]+/B[A-Z0-9]+/[A-Za-z0-9]+",  # Slack webhook
+    r"xapp-[A-Za-z0-9-]{15,}",           # Slack app-level token
+    r"\b\d{8,10}:[A-Za-z0-9_-]{35}\b",   # Telegram bot token
+    r"tvly-(?:dev-|prod-)?[A-Za-z0-9]{20,}",  # Tavily API key
+    r"pypi-AgEI[A-Za-z0-9_-]{30,}",      # PyPI API token
+    r"(?:mysql|redis|amqp)://[^\s:@]+:[^\s@]+@",  # credentialed service URIs
 ]
 
 def is_documented_regex(fragment: str, line: str) -> bool:

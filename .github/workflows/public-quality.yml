@@ -22,6 +22,10 @@ on:
       - "SETUP.md"
       - "SKILLS_CATALOG.md"
       - "INTEGRATION.md"
+      - "AGENTS.md"
+      - "CHANGELOG.md"
+      - "startup-os/**"
+      - "team/**"
       - ".github/workflows/public-quality.yml"
   pull_request:
     paths:
@@ -42,6 +46,10 @@ on:
       - "SETUP.md"
       - "SKILLS_CATALOG.md"
       - "INTEGRATION.md"
+      - "AGENTS.md"
+      - "CHANGELOG.md"
+      - "startup-os/**"
+      - "team/**"
       - ".github/workflows/public-quality.yml"
 
 permissions:
