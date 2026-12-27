@@ -30,3 +30,9 @@ A plugin can declare an MCP server (`plugin.json` → `extensions.com.nousresear
 ## Security
 
 `plugins.scan_on_install: true` is the install-time scan gate. Do not leave enabled a plugin that needs a credential you do not have; it sits enabled with zero working tools. Record each keep/update/disable decision with a reason.
+
+## Test an installed plugin
+
+- When a plugin exposes its own diagnostic tool or command, call it first (`colab_doctor` for hermes-colab). It names the exact missing credential or setup step; a missing credential is a setup item, not a broken plugin.
+- Catalog plugins ship a pytest suite under `~/.hermes/plugins/<name>/tests`. Verify the plugin code without touching Hermes's runtime python: build a throwaway venv OUTSIDE the plugin tree (scratch dir) from the plugin's `pyproject.toml` `[dependency-groups] dev`, then `cd ~/.hermes/plugins/<name> && <venv>/bin/python -m pytest tests -q`. Never put `.venv` or symlinks inside the plugin dir — they block `hermes plugins update`.
+- `hermes-colab`'s suite is self-contained: it runs a real local Jupyter server as the Colab VM stand-in (upload, output sync, resume on a fresh runtime, dashboard API). Green tests prove the plugin code, not a linked Colab account — that is only `colab_doctor`.

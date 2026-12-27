@@ -346,6 +346,16 @@ running it and diff after; a half-applied switch is the worst state because ever
 attempt before the fallback answers. Verify with one real call and read the result's
 `backend_error`/`rescued_from` fields, then report the change to the user even when they only asked
 for the integration.
+13. **Threat-model a filesystem-capable MCP tool before registering it.** A passing handshake, smoke
+test and clean scan are capability evidence, not a safety verdict. Enumerate, before any config
+edit: (a) workspace confinement — does the server take a root/workspace argument and does it
+actually reject `../` escapes and absolute paths; (b) overwrite semantics — do output/export paths
+clobber existing files silently; (c) subprocess spawns — which tool arguments launch host programs
+outside the sandbox; (d) client-supplied safety flags — `strict`/`trust` parameters passed per call
+are not enforcement; (e) bounds — any long-running evaluation with no timeout. Register such
+servers only into the specialist profiles that need them, with `trust: untrusted`, an explicit
+project-scoped root, and a tool allowlist; never into default, chat-facing or credential-bearing
+profiles. Report the gates that remain open instead of shipping a half-registered server.
 
 ## Automation Preservation Pattern
 
@@ -576,6 +586,7 @@ is a shortcut for `mcporter list linkedin` — use it to discover real tool name
 - Credential-like strings in MCP errors are auto-redacted.
 - Sensitive config writes can be rejected; use supported CLI paths.
 - Prefer `LLMQUANT_API_KEY` in `env:` over embedding it in a url/path/tool registry.
+- A server that reads/writes the local filesystem or spawns subprocesses needs a validated `--root`/workspace argument, profile-scoped registration and a tool filter; handshake or smoke-test success never proves the sandbox works.
 
 ## agent-browser CLI (browser automation)
 

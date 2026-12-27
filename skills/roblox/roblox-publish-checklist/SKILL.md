@@ -40,7 +40,7 @@ A closed dialog is not a publish. Verify in this order, and never stop at step 1
 1. **Timestamp.** Poll the public games API and require the `updated` field to MOVE past the value you read before publishing:
    `curl -sS "https://games.roblox.com/v1/games?universeIds=<id>"` → `data[0].updated`. Unchanged timestamp means nothing shipped, whatever the UI showed.
 2. **Source marker readback.** Read a script's `Source` back out of the PUBLISHED place (bridge/MCP `script_read`) and grep for a string that only exists in this change. A live place can be several publishes stale while the editor shows your newest code.
-3. **Behaviour.** Only then run the player-facing check.
+3. **Behaviour.** Only then run the player-facing check. A reused browser profile can serve a CACHED place file, so a capture can show the previous build while steps 1 and 2 both pass. Do not try to fix that by wiping the profile: the Roblox login lives in it, and a fresh `--user-data-dir` lands on the login modal instead of the game. Keep the authenticated profile, launch the browser binary that WROTE that profile (a different Chromium build opens a login wall on it), and prove build identity from the client side: print a build marker whose text changes with every release to the client log and read it back from the console capture before trusting a single pixel. Never eyeball a screenshot to decide which build is loaded, and never capture from a software renderer.
 
 Publishing from Studio's own dialog, before anything else:
 

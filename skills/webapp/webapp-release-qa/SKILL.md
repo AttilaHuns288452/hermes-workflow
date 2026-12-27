@@ -5,6 +5,8 @@ description: Use when auditing, stress-testing, or fixing a web app.
 
 # Web App Release QA
 
+> Before a production launch, run the itemized 16-rule static checklist in `vibe-security-guard` (Next.js/Supabase/Stripe secrets, RLS, webhooks, auth, IDOR).
+
 Full-product audits, adversarial/multi-role QA, design-fidelity verification, and iterative test-find-fix-regress loops until the app is release-grade. Trigger words: audit, stress test, break it, production-ready, shippable, fidelity, "fix all" / "apply the fixes" after a report.
 
 ## Always-on rules

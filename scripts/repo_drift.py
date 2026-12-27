@@ -87,7 +87,7 @@ def _supporting_files(skill_dir: pathlib.Path) -> set[pathlib.Path]:
     ]
     out: set[pathlib.Path] = set()
     for p in skill_dir.rglob("*"):
-        if not p.is_file() or is_archived(p):
+        if not p.is_file() or is_archived(p) or ".bak" in p.name or p.name.endswith(".tmp"):
             continue
         if any(p == cd or cd in p.parents for cd in child_skill_dirs):
             continue

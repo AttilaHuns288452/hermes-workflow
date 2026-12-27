@@ -54,6 +54,8 @@ A reveal that ends in `translateY(0)` (or any entrance that finishes its transfo
 - A control that works on the second click, or works by DOM dispatch but not by pointer, is a mid-click layout shift (see above). It is not a bad selector, and it is not "a test race" either: reproduce it with a physical pointer click, and if that fails the app is broken for fast real clicks too.
 - A click assertion that fails only in the long combined run (page+axe+mobile in one process) is usually browser exhaustion or a shared-page state leak, not the feature: rerun that check alone against the same URL before editing code.
 - Very tall full-page screenshots (mobile at 2x) can fail vision ingest as "not a recognized image"; capture viewport-sized scrolled segments instead.
+- A vision-reported "element is 5-6px off" is measurement noise until DOM rects say so: compare `el.getBoundingClientRect().right` to the content edge and the nav padding at 375/768/1024/1440. The common real cause on a mobile header is a flex sibling's `ml-auto` CTA that is `hidden lg:inline-flex` at phone width, so the auto margin does nothing and the control sits flush beside the logo — move `ml-auto` onto the visible control (`lg:hidden`) and assert gap 0 at every breakpoint.
+- A repo QA script that fails IDENTICALLY against the PREVIOUS production deploy (dead component selector, `faq: null`) is pre-existing selector rot, not a regression from this pass. Record it as out-of-scope with the earlier-deploy evidence and gate only on the checks you proved ran on the new build; never patch unrelated components to satisfy a stale script.
 
 ## When the user reports "I can't see the animations"
 
@@ -77,6 +79,11 @@ An entrance implemented as `opacity: 0` on a wrapper leaves every descendant foc
 - Verify with BOTH probes: a tab-walk (press Tab N times from a clean load and, for each `document.activeElement`, walk ancestors asserting no `opacity: 0` / `pointer-events: none`), and a text-reachability check — for every section, `innerText.trim().length > 0` at load without scrolling. The second is the one that catches the blank-band regression.
 - Expect the fix to surface test failures that were previously masked: Playwright clicks on a not-yet-revealed element time out. Scroll the section into view and wait for the reveal before interacting — as a real user would — rather than reverting the rule.
 
+## Layout stability and shared-page gates
+
+- A first-load CLS failure on a landing page is usually the webfont swap, not the motion pass: `layout-shift` entries carry `sources` (node class/text plus previous and current rects) that show headings and paragraphs reflowing, and routes with less above-fold text measure 0. Attribute it before touching CSS, then fix at the font layer (preload the latin woff2 files, self-host, size-adjusted fallback, or `display=optional`) and rerun — or scope the assertion to post-`document.fonts.ready` and report the residual raw number. Never silently raise the threshold to get green.
+- A motion gate inside a shared QA script must exercise the real route DOM and an emulated reduced-motion context: read route-scoped controls on the routes that render them (a null `.input` on `/` reads as a fake 0s), confirm pseudo-elements exist via `getComputedStyle(el, '::before').content`, and assert both `animationName === 'none'` on the pseudo-element and final states landing immediately. Copy-ready blocks for header frost/routechange, reduced-motion context, FAQ/risk state checks and a buffered CLS observer with `sources`: `references/playwright-motion-cls-gates.md`.
+
 ## Done criteria
 
 - Event log proves each entrance started (and with what delay sequence).
@@ -85,3 +92,4 @@ An entrance implemented as `opacity: 0` on a wrapper leaves every descendant foc
 - Hover/interaction still works after entrance (fill `backwards`, not `both` — `both` pins transform and kills hover-lift).
 - Every interaction assertion waits on the resulting visible state, and a click is only counted when the state changed — a resolved `click()` proves the event was sent, not that a handler ran.
 - Re-run every check against the DEPLOYED URL, not only localhost.
+- A committed QA note promising "live probe appended after deploy" is an open obligation: once the deploy serves the build, run the live probe, replace the promise with the served asset hashes, marker counts, route/preload/header results, and push the docs-only follow-up. Never close a round while the record ends in a promise.

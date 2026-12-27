@@ -31,24 +31,40 @@ Use [OpenCode](https://opencode.ai) as an autonomous coding worker orchestrated 
 
 - OpenCode installed: `npm i -g opencode-ai@latest` or `brew install anomalyco/tap/opencode`
 - Auth configured: `opencode auth login` or set provider env vars (OPENROUTER_API_KEY, etc.)
-- Verify: `opencode auth list` should show at least one provider
+- Verify the actual route, not only the provider list: `opencode auth list` can be empty while a configured OpenCode Go route still answers. Run one exact-model smoke completion (below); do not block a requested OpenCode Go run solely because `auth list` shows no providers.
 - Git repository for code tasks (recommended)
 - `pty=true` for interactive TUI sessions
 
 ## Binary Resolution (Important)
 
-Shell environments may resolve different OpenCode binaries. If behavior differs between your terminal and Hermes, check:
+The `opencode` binary on `PATH` can be a different program (for example a screenshot playground), not the coding CLI. On this machine the coding CLI is `/home/attila/.opencode/bin/opencode`. Verify and invoke that path explicitly:
 
 ```
 terminal(command="which -a opencode")
-terminal(command="opencode --version")
+terminal(command="/home/attila/.opencode/bin/opencode --version")
 ```
 
-If needed, pin an explicit binary path:
+Use the full path for probes and real runs:
 
 ```
-terminal(command="$HOME/.opencode/bin/opencode run '...'", workdir="~/project", pty=true)
+terminal(command="/home/attila/.opencode/bin/opencode run '...'", workdir="~/project", pty=true)
 ```
+
+## Provider and Model Selection
+
+When the user names OpenCode Go, use the exact provider ID from `opencode models`, not the config default or a similarly named provider:
+
+```
+terminal(command="/home/attila/.opencode/bin/opencode models | grep -i deepseek")
+terminal(command="/home/attila/.opencode/bin/opencode run --standalone --auto --format json --model opencode-go/deepseek-v4.1-flash 'Reply with exactly OPENCODE-GO-READY and do not edit any files.'", workdir="~/project")
+```
+
+- For OpenCode Go coding work, the verified model ID is `opencode-go/deepseek-v4.1-flash` when it appears in `opencode models`.
+- A listed model is not proof the route works: send one real completion and expect `OPENCODE-GO-READY` with no file edits.
+- Do not substitute `commandcode/...` or the config-default `anthropic/...` alias for OpenCode Go. A 401/402 from those is a wrong-provider or wallet failure, not an OpenCode Go outage.
+- A successful smoke probe is not permission to edit; give the real task the same exact `--model` value.
+- When another reviewer wrapper or provider fails and the user names OpenCode with a model, switch to the real OpenCode binary and that exact model; do not keep retrying the failed wrapper or substitute another provider. A failed route elsewhere does not show OpenCode Go is down.
+- Do not run a dependency-mutating task (`npm install`, `expo install --fix`, lockfile rewrites) in a shared working tree while sibling lanes are running tests: it changes `node_modules` under them and invalidates their snapshots. Wait for the lanes or use an isolated worktree.
 
 ## One-Shot Tasks
 
@@ -70,10 +86,10 @@ Show model thinking with `--thinking`:
 terminal(command="opencode run 'Debug why tests fail in CI' --thinking", workdir="~/project")
 ```
 
-Force a specific model:
+Force a specific model with the explicit binary path and verified provider ID:
 
 ```
-terminal(command="opencode run 'Refactor auth module' --model openrouter/anthropic/claude-sonnet-4", workdir="~/project")
+terminal(command="/home/attila/.opencode/bin/opencode run 'Refactor auth module' --standalone --auto --format json --model opencode-go/deepseek-v4.1-flash", workdir="~/project")
 ```
 
 ## Interactive Sessions (Background)
@@ -144,9 +160,10 @@ terminal(command="opencode -s ses_abc123", workdir="~/project", background=true,
 ## Procedure
 
 1. Verify tool readiness:
-   - `terminal(command="opencode --version")`
-   - `terminal(command="opencode auth list")`
-2. For bounded tasks, use `opencode run '...'` (no pty needed).
+   - `terminal(command="/home/attila/.opencode/bin/opencode --version")`
+   - `terminal(command="/home/attila/.opencode/bin/opencode auth list")`
+   - If the user named a provider/model, confirm it in `terminal(command="/home/attila/.opencode/bin/opencode models")` and run one exact `--model` smoke probe.
+2. For bounded tasks, use `/home/attila/.opencode/bin/opencode run '...' --standalone --auto --format json --model opencode-go/deepseek-v4.1-flash` (no pty needed).
 3. For iterative tasks, start `opencode` with `background=true, pty=true`.
 4. Monitor long tasks with `process(action="poll"|"log")`.
 5. If OpenCode asks for input, respond via `process(action="submit", ...)`.
@@ -166,6 +183,15 @@ Or review in a temporary clone for isolation:
 ```
 terminal(command="REVIEW=$(mktemp -d) && git clone https://github.com/user/repo.git $REVIEW && cd $REVIEW && opencode run 'Review this PR vs main. Report bugs, security risks, test gaps, and style issues.' -f $(git diff origin/main --name-only | head -20 | tr '\n' ' ')", pty=true)
 ```
+
+### Commit-range review in a detached worktree
+
+For an independent review of a branch or commit range, review an isolated pinned tree, not the live feature checkout:
+
+1. `git worktree add --detach <review-dir> <reviewed-commit>` and work there. Name the exact commit range (for example `<base>..<head>`) and the changed paths in the prompt.
+2. Run `/home/attila/.opencode/bin/opencode run --standalone --auto --format json --model opencode-go/deepseek-v4.1-flash '<review prompt>'` with `workdir=<review-dir>`. Pass the exact model; a smoke probe is not the review. Save the raw JSON/output in the evidence directory.
+3. Record reviewer version, model, reviewed commit/range, and raw output path in the evidence manifest or README. Do not edit code in the review worktree.
+4. Verify each reported finding against the live code at that commit before patching; a reviewer's summary is a claim, not proof. Apply fixes on the feature branch, run typecheck/lint/tests, and run runtime verification for changed behavior. A follow-up review after fixes is a separate step; if it was not run, say so.
 
 ## Parallel Work Pattern
 
@@ -242,7 +268,8 @@ Expect `✓ <server-name> connected`. If you see `No MCP servers configured`, th
 - **Smoke-test the model first.** Before running a multi-step coding task with a free-tier model, verify it serves requests: `opencode run 'Respond with OK' --model openrouter/<model>`. If it returns a server error, that model is unavailable — pick another.
 - Interactive `opencode` (TUI) sessions require `pty=true`. The `opencode run` command does NOT need pty.
 - `/exit` is NOT a valid command — it opens an agent selector. Use Ctrl+C to exit the TUI.
-- PATH mismatch can select the wrong OpenCode binary/model config.
+- PATH mismatch can select the wrong executable (the `opencode` on `PATH` may be a screenshot playground) or wrong provider/model config. Always invoke `/home/attila/.opencode/bin/opencode` and verify the exact `--model` ID.
+- Local OpenCode service/config files (for example `service.json`) can hold a plaintext local-server password. Read only non-secret fields, never print the file to terminal output, and flag rotation to the owner if it is exposed.
 - If OpenCode appears stuck, inspect logs before killing:
   - `process(action="log", session_id="<id>")`
 - Avoid sharing one working directory across parallel OpenCode sessions.
@@ -254,7 +281,7 @@ Expect `✓ <server-name> connected`. If you see `No MCP servers configured`, th
 Smoke test:
 
 ```
-terminal(command="opencode run 'Respond with exactly: OPENCODE_SMOKE_OK'")
+terminal(command="/home/attila/.opencode/bin/opencode run --standalone --auto --format json --model opencode-go/deepseek-v4.1-flash 'Respond with exactly: OPENCODE_SMOKE_OK'")
 ```
 
 Success criteria:

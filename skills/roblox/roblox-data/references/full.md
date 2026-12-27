@@ -309,6 +309,27 @@ end
 
 Run it after migration, before the profile is exposed to gameplay. Notes: keyed tables that hold arbitrary IDs (inventories, GUID-keyed entries) need a template entry for their *shape*, not their contents, so reconcile a prototype entry rather than enumerating keys; and skip reconciliation for metatable-backed objects so you do not overwrite class instances with plain defaults.
 
+### Coerce every field, not just reconcile keys
+
+`reconcile` fills keys that are *missing*. It does nothing to keys that are *present and wrong*, and both holes lose data. A field can sit in the template, pass reconciliation untouched, and then be read by a service that assumes a number:
+
+```luau
+-- One list per shape. Every key a service reads must appear here.
+local NUMBER_STATS = { "touches", "bestChain", "bestSlide", "campingCycles" }
+for _, key in NUMBER_STATS do
+    data.stats[key] = math.max(0, math.floor(tonumber(data.stats[key]) or 0))
+end
+```
+
+The failure mode is worse than a load error. The value reaches gameplay, the reward is computed, and the comparison or arithmetic on the corrupt value raises *after* the payout was calculated but *before* the save commits: the player loses the currency and the stack trace points at the reward code, not at the schema. Symptom-to-cause mapping: an intermittent crash inside a reward path that only some players hit is a schema coverage bug, not a reward bug.
+
+Coverage audit, in order:
+
+1. Grep the service layer for every read gameplay depends on (`data.field`, `data.stats.field`); each leaf is a field that must be coerced.
+2. Check each leaf appears in a coercion loop or an explicit `tonumber`/`math.clamp` at load.
+3. Treat a template default *without* a coercion entry as a hole even though reconciliation covers it: the template guarantees presence, not type.
+4. Keep the coercion list and the template's key set in the same module so adding a field forces touching both, and add a regression test that feeds a corrupt value per field and asserts the loader returns a number rather than raising.
+
 ## 7. Save lifecycle
 
 A practical lifecycle is:
@@ -482,6 +503,7 @@ Interaction with soft delete: `RemoveAsync` does not erase anything by itself. I
 - [ ] Player removal and server shutdown release or save profiles.
 - [ ] No client-provided value bypasses server validation before persistence.
 - [ ] Persisted numbers are checked for NaN/infinity; persisted strings pass `utf8.len`.
+- [ ] Every field a service reads is coerced at load; a template default does not sanitise a corrupt stored value.
 - [ ] Client-supplied nested tables are re-validated field by field before saving.
 - [ ] Player keys embed the user ID as a static string (for example `player_<UserId>`) so RTBF deletion templates can match them.
 - [ ] Verify-after-write reads use `DataStoreGetOptions.UseCache = false` so recovery decisions use backend state, not the 4-second cache.

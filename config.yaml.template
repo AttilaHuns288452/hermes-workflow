@@ -1,5 +1,5 @@
 # =============================================================================
-# Hermes Workflow — config.yaml.template   (Hermes Agent 1.0.x shape)
+# Hermes Workflow — config.yaml.template   (Hermes Agent 1.1.x shape)
 # =============================================================================
 # Review and merge into the active profile config; never overwrite an existing
 # profile. Locate the live files with `hermes config path` and
@@ -7,7 +7,7 @@
 # so credentials belong there or in the auth store, never in this file.
 # This is a portable example, not a copy of any one installation.
 #
-# Changed in 1.0.x versus older configs:
+# Changed in 1.0.x / 1.1.x versus older configs:
 #   - `backup:` is gone; pre-update snapshots live under `updates:`.
 #   - delegation lost `inherit_mcp_toolsets`, `max_spawn_depth` and
 #     `child_timeout_seconds`; children inherit toolsets, `max_iterations`
@@ -129,6 +129,17 @@ delegation:
   max_concurrent_children: 4
   max_iterations: 250             # 1.0.x defaults to uncapped; bound it
   reasoning_effort: high
+
+# --- PROMPT CACHING / COMPRESSION / MEDIA (optional, 1.1.x) --------------
+# prompt_caching:
+#   cache_ttl: auto
+# compression:
+#   enabled: true
+#   threshold: 0.80
+# tts:
+#   provider: edge
+# image_gen:
+#   provider: YOUR_IMAGE_GEN_PROVIDER_ID
 
 # --- KANBAN ---------------------------------------------------------------
 kanban:

@@ -20,6 +20,9 @@ Touch, gamepad, keyboard, mouse or motion input, on-screen action buttons, cross
 - **Cancel is not release:** holds cancel on window open, `Cancel`, unequip, focus loss, input switch or pad disconnect.
 - **Gamepad tools:** default controls bind `ButtonR2` through `BindActivate`; `Tool.ManualActivationOnly = true` disables it. Aim from the screen center on gamepad, not `GetMouseLocation()`.
 - **Hints:** `GetStringForKeyCode(key, Enum.KeyCodeStringFormat.Abbreviated)`, `GetImageForKeyCode`, or `InputActionLabel`; never hardcode Xbox names.
+- **No modifier field on `InputObject`:** reading `input.ModifierKeys` is a dead end (the field does not exist), and a `Ctrl+key` branch built on it silently falls through to the plain-key path, firing the wrong action. Read modifiers with `UserInputService:IsKeyDown(Enum.KeyCode.LeftControl)`, or bind through `ContextActionService` and let it own the chord.
+- **A key you have not watched arrive is not bindable by guesswork:** function keys can be consumed before `InputBegan` ever raises. `warn` every keycode the handler actually receives during a playtest, then bind letters the game has already proven it delivers.
+- **Grep every client `InputBegan` binding for the keycode before adding one:** two panels binding the same letter fire both actions from a single press (a debug warp and the upgrade panel both on `U`), and the collision is invisible when each file is read on its own. A dev-only binding also has to be gated on a flag so a shipping build binds nothing at all.
 - **Test:** Device Simulator + Controller Emulator; menu focus is in `roblox-gui`.
 
 > Details: [references/full.md](references/full.md)

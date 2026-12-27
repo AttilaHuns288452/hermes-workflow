@@ -72,6 +72,27 @@ successful sign-up.
 Onboarding carousels are usually the first gate: click the real "Next"/"Sign In" controls
 in a loop rather than guessing a route, so the app's own state machine navigates.
 
+For signed-in screens, do not hand-craft a session object from guessed storage keys unless
+you have read the app's persistence module. Intercept the real sign-in/profile endpoints
+with server-shaped responses and a syntactically valid JWT whose `exp` is in the future,
+then drive the actual sign-in form and real tab/back controls. On web, a token with a past
+`exp` immediately bounces you back to sign-in, and some apps deliberately omit the refresh
+token from persistent web storage; do not "fix" that by writing it to localStorage. Verify
+you reached the target by its heading and visible state, not by URL alone. A fetch override
+installed after load is lost on reload; for a headless Playwright harness install a page
+route or init script before navigation.
+
+## Route provenance before naming screenshots
+
+Record the navigation path and verify each screenshot's visible heading or unique
+section marker against the screen you intend to prove. Filenames are hypotheses: a
+tab labeled Devices may open SensorDetails, not DeviceDetails, so going through that
+tab and naming the result `device-details-...png` produces false visual evidence.
+Never cite a screenshot for a screen it did not open. If the needed screen was not
+captured, label the claim source-verified only, or add a probe branch that opens the
+actual screen (for example a Home card for DeviceDetails), asserts a screen-unique
+string, then screenshots it.
+
 ## Layered-input checks (OTP / PIN / hidden fields)
 
 A styled code field is one real input plus N decorative cells. Assert the real input is
@@ -86,6 +107,35 @@ invisible rather than assuming transparent styling works:
 Pass = the hidden input is 1x1 with `opacity: 0`, and every visible cell is a separate
 element. Fail = an input with a full-row rect and `color` relying on transparency; RN Web
 can paint its value beside the decorative boxes.
+
+## RN Web accessibility state needs DOM assertions
+
+`accessibilityState={{ checked }}` may render `role="radio"` without `aria-checked` on
+RN Web in some builds; visual selection is not accessible state. For controls whose ARIA
+role supports checked or pressed state, add an explicit `aria-checked` / `aria-pressed`
+alias alongside the native prop, then assert the actual DOM attribute on the chosen
+control. Also inspect `[role="alert"]` or live-region text for validation feedback. An
+iOS `AccessibilityInfo.announceForAccessibility` call is not exercised by web export and
+remains code-evidence until tested on a device.
+
+## Geometry diagnostics must assert and exit nonzero
+
+A diagnostic that only prints JSON and screenshots is not a gate. Parameterize it by
+export root and viewport, compute the specific element rects, print an
+`ASSERT PASS|FAIL ...` line, and set `process.exitCode = 1` on failure. Re-run it at the
+tightest supported widths after every export that includes the fix (for example 320 and
+390), not once before the last edit.
+
+- **Pinned bottom-sheet footer:** after submitting invalid input, assert the inline error
+  and Cancel button both have `top >= 0` and `bottom <= innerHeight` at tall and short
+  viewports. Finding Cancel by role or test id proves only that it exists; it can sit
+  below the fold while that check passes. Fix with a bounded sheet height and a fixed
+  footer containing error, help, and Cancel together.
+- **Side-anchored card image:** at the narrowest card width assert
+  `title.right <= image.x - gap` and `image.right <= card.right + 1`. An image sized from
+  viewport percentages can look balanced at 390px and cover the title at 320px; compute
+  the image box from the measured card width and verify both widths. Trust the measured
+  rects over the screenshot filename.
 
 ## Reading the result
 

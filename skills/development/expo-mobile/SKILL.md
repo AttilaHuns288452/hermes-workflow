@@ -125,6 +125,22 @@ plus Expo Go on a phone needs none of the native toolchain.
   the number comes from the payload. When real history does not exist yet, show the
   first-reading / limited-data state instead of a chart. A demo whose copy implies real
   telemetry is the defect a reviewer finds first.
+- **Keep simulation behind a provider boundary.** Derive simulated sensor fields from one
+  stateful provider that respects the documented payload contract (ranges, cross-field
+  relationships, history timestamps) rather than scattering constants through screens.
+  Replacing that provider with the real hardware/API provider must not require screen edits.
+- **Timed pending states need a timer, not a render-time clock.** A component that computes
+  `Date.now() < deadline` during render never re-renders when the deadline passes and stays
+  stuck on "Waiting...". Schedule a state update for the remaining delay, clear it on unmount
+  and when the deadline changes, and test the pure `pending(now)` boundary separately.
+- **Run persisted-state migrations once, idempotently, at hydration.** Map legacy IDs before
+  normalising saved records, dedupe the result (first entry wins), leave unknown IDs alone,
+  and never mutate the parsed storage object in place. A migration that runs on every render
+  or silently drops unknown entries makes support impossible.
+- **Verify protected lockfile pins after an Expo bump.** Snapshot `package-lock.json` before
+  `npx expo install --fix`; then assert `npx expo-doctor` is clean, `npm ls --depth=0` exits
+  0, and every project `overrides` entry still resolves to its pinned version. A lockfile
+  rewrite can drop or re-order those pins without failing the install.
 - **Custom code/OTP fields: one real input, N visual cells, and the real input must not paint.**
   The standard pattern (a `TextInput` over six styled boxes) breaks when the input is
   stretched with `StyleSheet.absoluteFillObject` and hidden only with `color: 'transparent'`:

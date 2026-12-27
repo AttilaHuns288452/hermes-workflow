@@ -2,6 +2,28 @@
 
 Dated entries, newest first. Convention: `date — headline`, then bullets grouped by what changed and why.
 
+## 2026-12-27 — Hermes 1.1.x update, Startup OS layer, privacy cleanup, and gate fixes
+
+- **Skills: 1,616 -> 1,620.** Refreshed 27 stale shared skills and genuine supporting files from the
+  live tree, published 6 new Startup OS skills (`startup-orchestrator`, `product-validation-prd`,
+  `campaign-execution`, `customer-acquisition-crm`, `video-ad-production`, `startup-operations`),
+  and removed 2 private personal coaching skills (`conflict-coaching`, `evidence-based-coaching`)
+  from the public repository. Anonymized a personal reference in `ui-walkthrough-video`.
+- **Portable Startup OS (`startup-os/`):** published credential-free tools (`startup_crm.py` with
+  hard propose-don't-send gate, `startup_ops.py`, `produce_video_ad.py`), SQL schemas, Workflows A
+  to D, and 13 project starter templates. Runtime SQLite databases stay excluded.
+- **Visual QA:** added portable `scripts/qa_screenshot.py` resolving Playwright from `hermes-agent`,
+  `motion-runtime`, or `_npx` cache.
+- **Org & docs:** updated `team/CHARTER.md`, `README.md`, `SKILLS_CATALOG.md`, `AGENTS.md`, and
+  `config.yaml.template` for Hermes 1.1.x, removing retired `codingprofile` and mapping all 12 active
+  specialist profiles (including `trading`) to the 7 Startup OS departments.
+- **Cleanup:** removed stale untracked `graphify-out/`, removed `team/profiles/codingprofile`, and
+  archived 4 obsolete Windows/lending scripts under `legacy/scripts/`.
+- **Gate fixes:** `scripts/pre-push.sh` now resolves `~/.hermes/hermes-agent/venv/bin/python3` for
+  pytest automatically. `scripts/repo_drift.py` adds `--all` and excludes nested child skill
+  directories from parent supporting-file checks (with a new regression test in
+  `tests/test_public_validation.py`).
+
 ## 2026-12-10 — Operational measurement, and the reachability trap
 
 - **Measurement layer (new):** `scripts/bench_ops.py` runs 12 task classes through the real one-shot

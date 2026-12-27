@@ -149,7 +149,7 @@ readings come from vision.** Never the reverse.
   page can push its stored state to hardware, and a navigation click can land
   on a toggle when coordinates shift between pages. When the app has a
   daemon/socket/config control channel, read and set state there (see
-  `linux-hardware-troubleshooting` for socket probing); if you must click
+  `linux-hardware-troubleshooting` for sysfs probing); if you must click
   through, capture the state before and normalize it after.
 - **Never `xdotool windowkill` a child window of an app you care about.** It
   does not close the dialog; it destroys the resource, and the parent process

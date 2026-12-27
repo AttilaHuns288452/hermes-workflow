@@ -423,6 +423,81 @@ Use Docker for safe execution:
 docker run ... --allow_code_execution --load_generations_path ...
 ```
 
+**Issue: a multi-model sweep looks stalled**
+
+Count **completed result markers**, never directory entries. A runner that
+creates each cell's working directory at cell start and writes its result file
+(`run.json`, metrics json) only at cell end makes `ls runs/*/  | wc -l` grow
+while the finished count stays flat, which reads as a stall when the run is
+healthy. Verify liveness instead of guessing:
+
+```bash
+# finished cells, not started cells
+find runs -name stamp.json -o -name run.json -o -name '*_results.json' | wc -l
+
+# is work actually happening?
+pgrep -af 'harness|main.py|accelerate' | head
+journalctl --user -u <unit> --since '-10min' | grep -o '{"model".*' | tail -5
+```
+
+Expect heavy generation tasks to run 8-10 minutes each; two such cells running
+concurrently under a thread cap is normal, not a hang. Before declaring a stall,
+confirm the worker process is alive **and** its log advanced; a live PID with a
+silent log is the only real stall signal.
+
+**Issue: a sweep died mid-run — resume only the missing cells**
+
+Do not re-run the whole matrix. Derive the unfinished set from the result
+markers and feed it back through the runner's only-tasks filter:
+
+```bash
+python3 - <<'PY'
+import os, re
+src = open('run_all.py').read()
+tbl = re.search(r'TASKS = \{(.*?)\n\}', src, re.S).group(1)
+allt = re.findall(r"^    '(\w+)':", tbl, re.M)
+done = {d for d in os.listdir('runs/<harness>')
+        if os.path.exists(f'runs/<harness>/{d}/run.json')}
+print(','.join(t for t in allt if t not in done))
+PY
+```
+
+Relaunch under a **new** unit name with `ONLY_TASKS` set to that list. A runner
+that clears each cell directory before attempting it is safe to resume this way,
+and resuming beats paying for the finished cells a second time. `systemd-run
+--unit=<name>` refuses a collected unit, so pick a fresh name rather than
+reusing the dead one.
+
+**Issue: two routes scored 1-2 points apart — is the gap real?**
+
+Never rank two runs by their headline percentages. Both ran the same tasks and
+the same checks, so every check is a paired observation; the information is in
+the checks where they *disagree*:
+
+```python
+# a, b: {task: [bool per check]} from identical graders
+from math import comb
+both = only_a = only_b = neither = 0
+for t in a:
+    for x, y in zip(a[t], b[t]):
+        both += x and y
+        only_a += x and not y
+        only_b += y and not x
+        neither += not x and not y
+n = only_a + only_b
+k = min(only_a, only_b)
+p = 2 * sum(comb(n, i) for i in range(k + 1)) / 2 ** n   # exact McNemar
+```
+
+Report `both / only_a / only_b / both_fail` and `p`. One measured pair came out
+94.0% vs 92.8% across 318 checks, which resolved to 285 both-pass, 14 only-A,
+10 only-B, 9 both-fail, p = 0.54: statistically indistinguishable, with each
+route winning whole tasks outright. That is the finding, not "A beats B".
+
+Report per-cell latency as the **median**, not the mean. One 12-minute frontend
+cell moves the mean far more than the median, and the mean then describes the
+slowest task instead of the route.
+
 **Issue: Low scores on instruction models**
 
 Ensure proper instruction formatting:

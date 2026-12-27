@@ -64,7 +64,13 @@ plan-approval gate is mandatory and the plan has a specific shape:
 
 1. **Finish the evidence phase first.** Dispatch the audits, wait for ALL
    subagent batches to land, then compile. A plan written on partial findings
-   gets revised twice and wastes the approval.
+   gets revised twice and wastes the approval. On a large surface (whole host
+   or whole stack) run it as two waves: disjoint read-only auditors, then one
+   consolidation writer plus independent re-verification of the top claims.
+   Never put a verifier in the same parallel batch as the writer whose report
+   it must read — it runs before the file exists and marks live findings
+   UNRESOLVED. The orchestrator probes the 2-3 P0 claims itself before the
+   approval ask. Wave contract: orchestration/subagent-playbook §7b.
 2. **Record protected boundaries in a committed scope file** (e.g.
    `docs/audit-<date>/PROTECTED-SCOPE.md`) before touching anything. When the
    user revises the boundaries mid-mission, update the file and commit before

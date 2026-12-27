@@ -498,7 +498,11 @@ Per-invocation bypass without changing config:
 - `hermes --yolo …`
 - `export HERMES_YOLO_MODE=1`
 
-`approvals.mode` can be persisted back to `off` by a gateway restart or the desktop YOLO toggle. After any restart, verify `hermes config get approvals.mode`; do not assume the file still says `smart`.
+`approvals.mode` can be persisted back to `off` by a gateway restart or the desktop YOLO toggle. After any restart, verify `hermes config get approvals.mode --json`; do not assume the file still says `smart`.
+
+Setting it non-interactively: `hermes config set approvals.mode smart` (the canonical writer, then `hermes config get approvals.mode --json` to read back). The `hermes approvals` CLI subcommand only exposes `suggest` and `test` — `hermes approvals mode` / `hermes approvals smart` exit 2 with `'...' is not a hermes approvals command`. The mode setter is the in-session `/approvals [manual|smart|off]` slash command or `hermes config set`. Back up `config.yaml` and sha256 it before flipping the mode so a later drift can be diffed against the exact pre-change bytes; `hermes config check` must still exit 0 afterwards.
+
+**Unattended turns refuse more than interactive ones.** A turn started by a background delegation result (not a user message) has no human present to approve, so the `terminal` tool blocks commands the approval matcher flags dangerous — including `python3 - <<'PY'` heredocs and `python3 -c/-e` one-liners (`BLOCKED: Command flagged as dangerous (script execution via heredoc / via -e/-c flag) ... started by a background delegation's result`), and `execute_code` is refused for the same reason. Restructure verification for those turns: plain CLI calls with flags (`hermes config get <key> --json`, `systemctl --user show`, `hermes config check`), `write_file` a script and run it, or run a script already on disk — never an inline heredoc or `-c` payload. `approvals.unattended_mode: approve` is the switch that reopens the gate for background turns; do not set it just to dodge a probe you can rewrite.
 
 Note: YOLO / `approvals.mode: off` does NOT turn off secret redaction. They are independent.
 
@@ -847,7 +851,9 @@ and logs — avoids shell-escaping backslashes in bash.
 
 ### Plugin lifecycle operations
 
-Inventory/update/adopt/disable rules — interactive tool-add confirmation, symlink update blockers, plugin-declared MCP servers, and the gateway-restart hook caveat — are in `references/plugin-lifecycle.md`. Read it before changing any plugin; `hermes plugins list --json` plus `check-updates` are the truth, and `plugins.enabled` / `plugins.disabled` in config are the state.
+inventory/update/adopt/disable rules — interactive tool-add confirmation, symlink update blockers, plugin-declared MCP servers, and the gateway-restart hook caveat — are in `references/plugin-lifecycle.md` (includes testing an installed plugin's own suite). Read it before changing any plugin; `hermes plugins list --json` plus `check-updates` are the truth, and `plugins.enabled` / `plugins.disabled` in config are the state.
+
+Colab plugin setup and verification (Desktop-app OAuth client requirement, user-run `hermes auth add` sign-in handoff, doctor, credential-free test suite, smoke run): `references/google-colab-plugin.md`.
 
 ### Plugin dashboard pane shows "API error" or a 500
 
@@ -933,6 +939,7 @@ Common gateway problems:
 - **Gateway dies on SSH logout**: Enable linger: `sudo loginctl enable-linger $USER`
 - **Gateway dies on WSL2 close**: WSL2 requires `systemd=true` in `/etc/wsl.conf` for systemd services to work. Without it, gateway falls back to `nohup` (dies when session closes).
 - **Gateway crash loop**: Reset the failed state: `systemctl --user reset-failed hermes-gateway`
+- **Staged reload/restart from inside a live gateway session**: the `terminal` tool blocks `systemctl --user restart hermes-gateway.service` (and equivalent stop/restart commands) because the gateway's SIGTERM can kill the tool call before the restart completes, and `cronjob_manage` rejects a job whose prompt or script contains a gateway lifecycle command. Do not retry either path or wrap the command inside a script to evade the guard. For a gateway-only reload, arm a transient systemd user unit from outside the tool process as described under "Maintenance that needs writers stopped, run unattended"; for an immediate reload, use the gateway's `/restart` command or run `hermes gateway restart` from a separate operator shell. Verify the new PID/start timestamp after the session becomes idle.
 
 ### Platform-specific issues
 - **Discord bot silent**: Must enable **Message Content Intent** in Bot → Privileged Gateway Intents.

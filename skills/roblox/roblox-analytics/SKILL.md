@@ -17,6 +17,7 @@ Key rules:
 - Event types: Custom (counters/values), Economy (currency flow), Funnel (step progression)
 - Rate limit: 120 + (20 × CCU) calls/minute. Batch where possible.
 - Economy events report committed changes; diagnostic events can record failed attempts.
+- Short-circuit dev and debug paths **before** the write. A debug keybinding that reuses the real action kind records a live event and funnel step (a `shopOpen` carrying `shop = "debug"` counts as a real shop open and inflates the funnel); handle the debug payload first, return early, and let only genuine gameplay reach the logger.
 - Report the balance the committed mutation RETURNED; never recompute it from the `leaderstats` replica — re-adding double-counts.
 - Economy events track sources (earned) and sinks (spent) separately.
 - Funnel steps need not fire in order; skipped steps back-fill when a later step logs.

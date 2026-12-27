@@ -34,7 +34,7 @@ Contents:
 - **Scope freeze line**: "logic, data fetching, server actions, loading/empty/error states UNTOUCHED — visual classes only"
 
 ### 3. Check the reference screenshot
-If a PNG ships with the export, vision_analyze it — it may be an older spreadsheet/design version while the HTML files are the real target. The HTML `<style>` blocks are authoritative.
+If a PNG ships with the export, vision_analyze it — it may be an older spreadsheet/design version while the HTML files are the real target. The HTML `<style>` blocks are authoritative. If the reference is a screenshot/image only and exact colors matter, load the `design-dna` skill for deterministic palette measurement and ΔE verification.
 
 ### 4. Dispatch parallel agents on DISJOINT file sets
 Split by ownership so no two agents touch the same file:

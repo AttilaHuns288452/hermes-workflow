@@ -1,16 +1,35 @@
 # hermes-workflow
 
-Serious personal project (see projects_registry.json). Follow the global engineering guidelines from AGENTS.md conventions in this environment.
+Public skill library, routing brain (`/decide`), Startup OS templates/tools, and documentation site for **Hermes Agent**.
 
-## Security Gate — CyberSecurity Skill Collection (2026-08-29)
+## Non-Negotiable Rules
+1. **Public repo safety:** never commit API keys, tokens, `.env` files, runtime SQLite DBs, personal/client names, or machine-specific `/home/<user>` paths outside `skills/`.
+2. **Preserve test invariants:** `tests/test_public_validation.py` checks `config.yaml.template`, README/catalog skill counts, secret patterns, and drift-checker behavior.
+3. **Never hand-edit `docs/`:** `docs/` is generated from `src/` by `npm run build` for GitHub Pages (`master:/docs`).
+4. **Verify against `origin/master`:** confirm commits and files on the default branch, not just local feature branches.
 
-Before ANY auth, session, secret, upload, backup, or infrastructure change — and before shipping any user-facing or money-touching feature — run the relevant review from the **Claude-Code-CyberSecurity-Skill** collection (installed at `<your-path>/claude-code-cybersecurity/skills/`). Load the matching `SKILL.md` by path:
+## Key Commands
+```bash
+# Full local pre-push gate (validate_repo, audit_skills, audit_public_secrets, pytest, repo_drift, py_compile)
+./scripts/pre-push.sh
 
-- `09-web-security` — OWASP Top 10, auth/session, API security, headers (default gate for web work)
-- `10-cloud-security` — Vercel/Supabase/infra posture
-- `16-ai-llm-security` — AI features, MCP endpoints, prompt-injection surface
-- `02-vulnerability-scanner` — dependency & vulnerability triage (CVSS/EPSS/CISA KEV)
-- `15-blue-team-defense` — system/app hardening checklists
-- `07-incident-response` — if anything leaks, breaks in, or is exposed
+# Frontend & skills lint
+npm run lint
+npm run lint:skills
 
-Defensive use only. Findings follow the standard flow: fix at root cause → validate (tsc/build/tests/browser) → ECC review → deploy → production verify.
+# Build GitHub Pages site (only when src/ changes)
+npm run build
+
+# Sync shared skills from a local ~/.hermes/skills tree
+python3 scripts/sync_repo_skills.py --dry-run
+python3 scripts/sync_repo_skills.py
+```
+
+## Layout
+- `skills/`: portable `SKILL.md` library (`1,620` repository skills)
+- `startup-os/`: portable CRM, Ops/KPI/Telemetry CLI, Video Ad engine, SQL schemas, Workflows A to D, and project templates
+- `team/`: multi-agent organizational charter (`CHARTER.md`) and role `SOUL.md` contracts
+- `scripts/`: validators, drift checker, skill sync, backup/restore, ops measurement, and `qa_screenshot.py`
+- `src/` -> `docs/`: Vite + React showcase site served via GitHub Pages
+- `legacy/`: archived historical docs, prototypes, and retired Windows/lending scripts
+- `tests/`: pytest validation suite

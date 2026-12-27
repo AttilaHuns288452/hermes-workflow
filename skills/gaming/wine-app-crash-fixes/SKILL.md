@@ -16,7 +16,7 @@ metadata:
 - A Windows app runs under Wine, then dies with a native `0xC0000005` at one repeatable action (login, connect, open window).
 - The app's own log or config offers no fix, and the crash is inside a Wine builtin module.
 
-For mod-loader and game-version crashes, use `wine-game-modding` instead.
+For mod-loader and game-version crashes, use `wine-game-modding` instead. For a Steam/Proton game that never starts (e.g. prefix setup `OSError` on an external NTFS library, `dosdevices/c:` symlink EINVAL), use `steam-proton-launch-fixes` instead.
 
 ## Procedure
 

@@ -43,6 +43,27 @@ is almost always the biggest block.
 - `skills.auto_load` pins full skill bodies into every session. Never use it for a domain skill just
   to make it fire; use a 60-char trigger description plus a pointer from the skill that loads first.
 
+## The uncached prompt floor and the prompt cache
+
+On a root-route one-shot, `sessions.input_tokens` is either ~100 (cache hit: only the user message
+billed fresh, `cache_read_tokens` ~45-47k) or ~45-47k (miss: the whole system prompt billed fresh).
+The floor is the system prompt, and the skill catalog is the bulk of it. Measure from the `sessions`
+row, not from `messages` (which stores only user/assistant/tool rows):
+
+```sql
+select substr(id,1,12), input_tokens, cache_read_tokens, system_prompt_hash,
+       length(system_prompt), instr(system_prompt, 'ECC skill routes')
+from sessions where source='oneshot' order by started_at desc limit 20;
+```
+
+- The cache key includes the route (`prompt_cache_clock` records it), so A/B only same-route pairs;
+  a hit on one provider never warms another for the same prompt. A small-prompt profile (trading,
+  ~13k) hits on nearly every call while the root route misses intermittently.
+- Identical `system_prompt_hash` across a hit and a miss means the prompt was byte-identical and the
+  miss is provider-side. An intermittent cache hit is not something prompt composition can fix.
+- The rendered system prompt lives on `sessions` (`system_prompt`, `system_prompt_hash`,
+  `prompt_cache_clock`); `messages` has no system row, so prompt diffs must use those columns.
+
 ## `state.db` anatomy
 
 ```

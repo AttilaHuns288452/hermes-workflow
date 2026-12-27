@@ -2,19 +2,19 @@
 
 # 🧞 Hermes Workflow
 
-**A portable skill ecosystem + routing brain for [Hermes Agent](https://hermes-agent.nousresearch.com) — 1,616 repository skills, one decision layer, and config-driven model routing.**
+**A portable skill ecosystem + routing brain for [Hermes Agent](https://hermes-agent.nousresearch.com) — 1,620 repository skills, one decision layer, a portable Startup OS layer, and config-driven model routing.**
 
 This repository is licensed under **CC BY-NC 4.0**. It is a public reference and skill collection, not a bundled model provider or a guaranteed runtime environment.
 
 > **Live-state rule:** this public repository is a template and documentation surface. Your installed Hermes profile is authoritative for enabled skills, MCP servers, models, credentials, and subagent availability. Inspect it with `hermes config check`, `hermes config path`, `hermes config env-path`, `hermes mcp list`, and `hermes skills list`.
 
 [![License](https://img.shields.io/badge/license-CC%20BY--NC%204.0-0b0f1c?style=flat&labelColor=0b0f1c&color=7aa9f7)](LICENSE)
-[![Skills](https://img.shields.io/badge/skills-1616-4a8cf4?style=flat&labelColor=0b0f1c)](#-skill-catalog)
+[![Skills](https://img.shields.io/badge/skills-1620-4a8cf4?style=flat&labelColor=0b0f1c)](#-skill-catalog)
 [![Routing](https://img.shields.io/badge/router-%2Fdecide-3ddc84?style=flat&labelColor=0b0f1c)](META_PROMPT.md)
 [![Site](https://img.shields.io/badge/docs-live-9b7cf7?style=flat&labelColor=0b0f1c)](https://attilahuns288452.github.io/hermes-workflow/)
 [![Built with](https://img.shields.io/badge/built%20with-Hermes%20Agent-6bc5e8?style=flat&labelColor=0b0f1c)](https://hermes-agent.nousresearch.com)
 
-**What is this?** A portable skill library for Hermes Agent: point Hermes at it, and your agent can discover 1,616 repository skills routed through a decision layer (`/decide`). Actual availability depends on your active profile and installed tools.
+**What is this?** A portable skill library for Hermes Agent: point Hermes at it, and your agent can discover 1,620 repository skills routed through a decision layer (`/decide`). Actual availability depends on your active profile and installed tools.
 
 **Why?** Skills without routing rot. This repo pairs skills with guidance for deciding *when* they fit. Indexed discovery can reduce unnecessary file reads when the relevant index and MCP are available.
 
@@ -27,7 +27,7 @@ This repository is licensed under **CC BY-NC 4.0**. It is a public reference and
 | Layer | What it does |
 |-------|--------------|
 | **🧠 `/decide`** | The routing brain: intent → capability class → skill shortlist → availability probe → execution → verification → recovery. See [`META_PROMPT.md`](META_PROMPT.md). |
-| **📚 Skills** | 1,616 repository `SKILL.md` files across engineering, design, finance, media, research, DevOps, and security. Availability still depends on the installed profile. |
+| **📚 Skills** | 1,620 repository `SKILL.md` files across engineering, design, finance, media, research, DevOps, and security. Availability still depends on the installed profile. |
 | **⚡ Discovery** | Use CodeGraph for indexed project-code discovery and LightRAG for skill/reference lookup when those services are available; neither is assumed to be enabled everywhere. |
 | **🛡️ Guardrail** | 6 immutable rules — file protection, secrets safety, injection immunity, system integrity, re-anchoring, safe fallback. |
 | **🤝 Delegation** | Subagent orchestration patterns with mandatory read-back verification. |
@@ -72,7 +72,7 @@ User request
               │                       │
       ┌───────▼───────┐      ┌────────▼────────┐
       │ Skills        │      │ MCPs / Tools    │
-      │ 1,616 files    │      │ optional tools  │
+      │ 1,620 files    │      │ optional tools  │
       │ cataloged in  │      │ configured per  │
       │ this repo     │      │ active profile  │
       └───────┬───────┘      └────────┬────────┘
@@ -100,19 +100,19 @@ Beyond single-agent skills, this repo documents a **coordinated specialist team*
 
 | Specialist | Profile | Owns |
 |---|---|---|
-| **Project Manager** | `default` | Scope, routing, integration, delivery |
+| **AI Chief of Staff** | `default` | Scope, department delegation, QA review, KPIs, founder approvals |
 | **Engineering** | `engineering` | Architecture, implementation, tests, deploy |
-| **Design** | `designer` | UX flows, design systems, accessibility |
-| **Marketing** | `marketing` | Positioning, SEO, content, acquisition |
-| **Sales / Business** | `sales` | Discovery, pricing, funnels, revenue |
-| **Research** | `research` | Evidence-first technical & market research |
+| **Design** | `designer` | UX flows, design systems, accessibility, creative |
+| **Marketing** | `marketing` | Positioning, SEO, content, campaigns, acquisition strategy |
+| **Sales / Business** | `sales` | ICP, pricing, funnels, outreach drafts, CRM pipeline |
+| **Research** | `research` | Product validation, PRDs, evidence-first research |
 | **Documents** | `documents` | Reports, proposals, DOCX/XLSX/PPTX/PDF |
-| **QA** | `qa` | Test plans, regression, defect reproduction |
-| **Finance / Quant** | `finance` | Financial analysis, quantitative research, portfolio and risk review |
+| **QA** | `qa` | Test plans, regression, visual QA, defect reproduction |
+| **Finance / Quant** | `finance` | Financial analysis, unit economics, portfolio and risk review |
+| **Paper Trading** | `trading` | Paper-only strategy research, backtests, and market data |
 | **Learning** | `learning` | Teaching, coursework, source-supported study help |
-| **Offline / Media** | `local` | Local-safe media, rendering, offline execution |
-| **Channel / Creator** | `channel` | Short-form finance scripts and creator output |
-| **Coding (legacy)** | `codingprofile` | Compatibility fallback for older engineering sessions |
+| **Offline Execution** | `local` | Local Ollama and offline-safe support |
+| **Video & Ads / Creator** | `channel` | Short-form scripts, storyboards, multi-aspect ad production |
 
 Everything lives under [`team/`](team/):
 
@@ -135,7 +135,7 @@ All imported specialist skills were adapted for Hermes, corrected against upstre
 
 ## 📦 Skill Catalog
 
-The repository contains 1,616 skills. Use [`SKILLS_CATALOG.md`](SKILLS_CATALOG.md) for the maintained catalog and the [live site](https://attilahuns288452.github.io/hermes-workflow/) for the curated visual showcase; neither replaces the repository tree.
+The repository contains 1,620 skills. Use [`SKILLS_CATALOG.md`](SKILLS_CATALOG.md) for the maintained catalog and the [live site](https://attilahuns288452.github.io/hermes-workflow/) for the curated visual showcase; neither replaces the repository tree.
 
 | Area | Examples |
 |------|----------|
@@ -294,20 +294,33 @@ Read [`OPERATIONS.md`](OPERATIONS.md) before trusting a green result. The short 
 a check is a claim until the check itself is verified, and the same install that passed every health
 check had 11 of 12 MCP servers unreachable by the model.
 
+## Startup Operating System (`startup-os/`)
+
+A portable, credential-free layer for operating a one-founder startup team on Hermes Agent (no runtime `.db` files or private data are committed):
+
+- **CRM CLI (`startup-os/tools/startup_crm.py`):** local SQLite pipeline tracker with a hard propose-don't-send gate (`--send` is blocked with exit code `2`).
+- **Ops & Telemetry CLI (`startup-os/tools/startup_ops.py`):** projects, department KPIs, financial ledger, ADRs, read-only 7-day LLM token telemetry, and weekly digests.
+- **Video Ad Engine (`startup-os/tools/produce_video_ad.py`):** deterministic `16:9`, `9:16`, and `1:1` video ad renderer using Edge TTS, Pillow, and FFmpeg (`libx264`/`aac`), synced SRT/ASS subtitles, `ffprobe` validation, and a 2x3 contact sheet.
+- **Workflows A to D (`startup-os/workflows/`):** end-to-end playbooks for startup build, advertising campaigns, customer acquisition, and video ad production.
+- **Templates (`startup-os/templates/`):** 13 reusable project folder starter files.
+
+See [`startup-os/README.md`](startup-os/README.md) to deploy it locally.
+
 ## 🗂️ Project Structure
 
 ```text
 hermes-workflow/
-├── skills/                  # 1,616 SKILL.md files (the main event)
+├── skills/                  # 1,620 SKILL.md files (the main event)
+├── startup-os/              # portable Startup OS tools, schemas, workflows, templates
 ├── src/                     # website source (React + Vite)
 ├── docs/                    # built site for GitHub Pages (generated; do not hand-edit)
-├── scripts/                 # audit, sync, backup, benchmark and ops utilities
-├── team/                    # team charter, SOUL and profile layout notes
+├── scripts/                 # audit, sync, backup, benchmark, ops, qa_screenshot.py
+├── team/                    # team charter, SOUL and 12 active specialist role contracts
 ├── tests/                   # repo validation tests
 ├── public/                  # site static assets
 ├── assets/                  # build assets
-├── legacy/                  # retired layouts, kept for reference
-├── config.yaml.template     # sanitized 1.0.x config (placeholders only)
+├── legacy/                  # retired layouts and obsolete scripts, kept for reference
+├── config.yaml.template     # sanitized 1.1.x config (placeholders only)
 ├── .env.example             # placeholder-only environment reference
 ├── OPERATIONS.md            # measurement: benchmark, failure ledger, MCP trap
 ├── META_PROMPT.md           # portable, profile-aware session context
@@ -319,14 +332,14 @@ hermes-workflow/
 └── ATTRIBUTION.md           # imported packs, upstream URLs, licenses
 ```
 
-Config format is Hermes Agent **1.0.x**. The template carries the current key
+Config format is Hermes Agent **1.1.x**. The template carries the current key
 names; `OPERATIONS.md` explains what changed and why.
 
 ## 🗺️ Roadmap
 
 - [x] `/decide` routing brain with probe-before-use enforcement
 - [x] Indexed code and skill/reference discovery guidance, conditional on available integrations
-- [x] 1,616-skill catalog; duplicate-name checks report possible vendor/curated overlaps
+- [x] 1,620-skill catalog; duplicate-name checks report possible vendor/curated overlaps
 - [x] Live docs site (React + Vite → GitHub Pages)
 - [x] Skill drift detection (`scripts/repo_drift.py`; weekly audit runs it)
 - [ ] Catalog regeneration in CI on skill-tree changes (counts are checked by `repo_drift.py`; the 174-card site showcase is still hand-curated)

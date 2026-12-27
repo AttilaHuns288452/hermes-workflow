@@ -20,6 +20,7 @@ Use this when a third-party project claims to improve Hermes, context handling, 
 - **Do not treat plugin validation or an MCP handshake as functional proof.** Registration proves loadability only; a real request and read-back are required to prove behavior.
 - **Do not enable behavior-changing hooks during the first comparison.** Auto-backgrounding and command rewriting can change execution semantics, so isolate their effect from compression measurements.
 - **Do not treat a local-only management route as harmless by default.** A hostile browser page is also a loopback client; require bearer authentication for writes and disable permissive CORS.
+- **Do not treat a clean MCP handshake as a sandbox verdict.** For a tool that touches the local filesystem or spawns subprocesses, enumerate root-escape rejection, overwrite behavior, external program launches, client-supplied safety flags, and timeout bounds before registering it; then confine registration to the specialist profile that needs it, with an explicit workspace root and a tool allowlist.
 - **Do not report a missing key, binary, or package as a product limitation.** Record the reproducible setup step or mark the test blocked; never convert setup state into a durable negative capability claim.
 
 ## Evidence standard

@@ -37,6 +37,7 @@ Classify each zip: full game, mod overlay, submod frontend, bulk submod pack, or
 
 ```bash
 for z in *.zip; do echo "== $z"; unzip -Z1 "$z" | head -5; done
+# .rar releases: 7z l <archive>.rar   (inventory)   /   7z x -o<dir> <archive>.rar
 ```
 
 ### 2. Obtain the stock base at the exact version the mod targets
@@ -214,6 +215,53 @@ asset the mod decodes at runtime (a packaging false positive — verify by
 block-decoding and hashing, never re-encode). Bucket table:
 `references/optional-submod-integration.md`.
 
+### Old DDLC drop-ins that ship only `game/` (Ren'Py 6.99)
+
+2018-era DDLC mod releases often arrive as a bare `game/` folder (loose `.rpy`, `scripts.rpa`, `mod_assets/`) with no engine. Do not reach for the Windows `.exe` under Wine; assemble a native Linux root instead:
+
+1. Base root: copy `lib/`, `renpy/`, `DDLC.py`, `DDLC.sh`, `README.html` from a DDLC 1.1.1 install.
+2. Put the mod's `game/` at `<root>/game/`. A complete base also needs the vanilla archives `images.rpa`, `audio.rpa`, `fonts.rpa` in `game/` and the base `.rpy` `screens`/`definitions`/`options`/`gui`/`transforms`/`effects` files; the mod's own `game/` usually carries the chapter scripts and `mod_assets/`.
+3. Remove the stock `.sh`'s hardcoded `cd` if any and wrap it so it `cd`s to its own directory; run it from there.
+4. First launch compiles every loose `.rpy` into a sibling `.rpyc`. Leave those `.rpyc` files in place — subsequent launches skip compilation.
+
+Static check that art/audio paths resolve before blaming a black screen:
+
+```python
+# rpa-3.0 index: header line gives offset in hex; zlib-decompress+pickle the tail
+import zlib, pickle
+o = open(p, 'rb'); toks = o.readline().decode().split(); o.seek(int(toks[1], 16))
+keys = pickle.loads(zlib.decompress(o.read()))
+```
+
+Vanilla DDLC `images.rpa` stores keys with an `images/` prefix (`images/bg/bedroom.png`) while scripts reference `bg/bedroom.png`; count a path as present if the raw key, the `images/`-prefixed key, or a loose file matches. Skipping the prefix check reports 200+ phantom missing assets.
+
+Headless smoke test (fresh install, no user saves yet): start `Xvfb :97 -screen 0 1280x720x24`, launch with `DISPLAY=:97 ./<Name>.sh`, click through with `xdotool mousemove --window <id> x y click 1`, capture `ffmpeg -f x11grab -video_size 1280x720 -i :97 -frames:v 1 shot.png`, and confirm `game/traceback.txt` does not exist afterwards.
+
+**The opening black screen is scripted, not missing art.** In DDLC ch0 the first minutes are dialogue over a plain black background before the first `scene bg`; a correct run shows ONLY the dialogue box plus the click indicator. Before calling it broken, check there is no traceback and find the first non-black `scene` in `game/script-ch0.rpy`:
+
+```bash
+grep -nE '^\s*scene (?!black)' game/script-ch0.rpy | head -1
+```
+
+### Full Ren'Py 7.x mod zips that ship no launcher
+
+Some DDLC fan mods ship a complete engine (`lib/linux-x86_64/DDLC`, `renpy/`, `game/`, `characters/`) but no `.sh` and no bootstrap `.py` — nothing to run. Do not reach for Wine and do not rebuild the engine: borrow the two launcher files from a Ren'Py 7.x DDLC mod already installed on this box, name them for the mod, keep everything native.
+
+1. Copy the donor's `<Donor>.py` (the Ren'Py bootstrap) to `<Mod>.py` at the install root.
+2. Write `<Mod>.sh` and `chmod +x`:
+
+```sh
+#!/bin/sh
+D=$(cd "$(dirname "$0")" && pwd)
+cd "$D" || exit 1
+export LD_LIBRARY_PATH="$D/lib/linux-x86_64:$LD_LIBRARY_PATH"
+exec "$D/lib/linux-x86_64/DDLC" -EO "$D/<Mod>.py" "$@"
+```
+
+3. `DISPLAY= ./<Mod>.sh --version` prints the engine version without opening a window — confirm the mod's engine matches the donor before booting.
+
+On a fresh install the first screens are the mod's own spoiler agreement (an `I agree.` button) and a non-affiliation notice, not the main menu — that is the game working. Advance with `xdotool mousemove --window "$WID" $((WIDTH/2)) $((HEIGHT/2)) click 1` after `windowactivate`; `grep -c 'interface ready' log.txt` is the readiness signal, and the window title in `wmctrl -lp` filtered by PID is `DDLC <Mod Name>`. Use `xwd -id "$WID" | xwdtopnm | pnmtopng > shot.png` for the capture.
+
 ### 6i. Backend module patches need both trees and a service restart
 
 When the mod is a frontend for a local backend service, the fix must land in the
@@ -354,6 +402,8 @@ files it as a bug. Additional packs on this install, and the reporting shape:
 ### 10. Leave a launcher and a README where they are findable
 Ship a `play.sh` in the install root (set the discrete-GPU vars when the box has a hybrid GPU) plus a desktop entry, and a README that states every layer and its source, what was quarantined and why, and how to reach the backend/config. This user wants the artifact in the install root **and** copied to `~/Downloads`, with the README pointing at it.
 
+Match the DDLC launcher entries this user already has in `~/.local/share/applications/ddlc-*.desktop`: `Type=Application`, `Name=DDLC <Mod>`, `Exec=<install>/<Launcher>.sh`, `Path=<install>`, `Icon=~/.local/share/icons/<name>.png`, `Terminal=false`, `Categories=Game;`, `StartupNotify=true`. Copy the mod's own logo (`game/mod_assets/*Logo*.png`, 512x512) to the icon path and validate with `desktop-file-validate`. When the mod ships no distinct square logo, `~/.local/share/icons/ddlc-base.png` is the neutral fallback.
+
 ## Pitfalls
 - **Never verify game state from a screenshot.** A grabbed frame from an
   overlapping, minimised, or **1x1** game window, passed to a vision model, will
@@ -383,7 +433,7 @@ Ship a `play.sh` in the install root (set the discrete-GPU vars when the box has
   the queue lived in `characters/*.gift`, one directory listing away. When the
   user reports a symptom you already dismissed, distrust the surface signal you
   used and go count the actual source of truth.
-- **A headless probe boot on the LIVE save directory mutates the user's persistent state.** Ren'Py writes `_mas_game_crashed` / `closed_self` during ch30 startup; killing a QA boot leaves `_mas_game_crashed=True` with `closed_self=False`, and the user's next real launch shows a spurious "Another crash?" greeting. Always boot QA with `--savedir <scratch dir>` seeded from a COPY of the live save set, never `~/.renpy/<Game>` directly. If a probe already contaminated it, repair only the flag it changed through the framework's persistent API on a copy (back up first, atomically replace, then verify the next greeting is not the crash branch) — do not delete or bulk-edit persistent.
+- **A headless probe boot on the LIVE save directory mutates the user's persistent state.** Ren'Py writes `_mas_game_crashed` / `closed_self` during ch30 startup; killing a QA boot leaves `_mas_game_crashed=True` with `closed_self=False`, and the user's next real launch shows a spurious "Another crash?" greeting. Always boot QA with `--savedir <scratch dir>` seeded from a COPY of the live save set, never `~/.renpy/<Game>` directly. If a probe already contaminated it, repair only the flag it changed through the framework's persistent API on a copy (back up first, atomically replace, then verify the next greeting is not the crash branch) — do not delete or bulk-edit persistent. Exception for a **fresh** install with no prior user state: a direct QA boot is fine, but delete `~/.renpy/<GameName>` afterwards, because the QA run writes `persistent.first_run` and an autosave that skip the user's first-run screen and leave a stray save.
 - **Never report "boots clean" from the absence of `traceback.txt` alone.** Background-thread exceptions (mod updaters, network pollers) go to stdout only and leave the game running. Capture stdout and grep it: `./play.sh > /tmp/run.log 2>&1` then `grep -cE 'Exception in thread|Traceback' /tmp/run.log`. Reporting clean on a file check that cannot see the failure erodes the user's trust in every later claim.
 - **A mod's folder name is often a hardcoded path.** When a pack hardcodes `Submods/<Name>/...` and you installed it under a longer zip-derived name, symlinking looks right and breaks the boot (dual path). Rename the directory to what the script asks for.
 - **Search the install before searching the web for a mod name.** Names users remember are mangled as often as not. One pass over the tree settles whether the thing exists at all: `find . -iname '*<frag>*'`, `grep -ril <frag> game/Submods --include=*.rpy`, plus the zlib pass over every `.rpyc` (grep the decompressed text). Zero hits in all three means it is not installed: say so and ask for the link or screenshot, instead of chasing spelling variants online.

@@ -36,9 +36,10 @@ USER REQUEST
 | **design** | UI/UX/visual/brand/style, landing pages, components | OpenDesign (`open-design-ade`, web UI on localhost:7456 — probe; app must be running) is the standing first choice for design work, then `impeccable` (full design workflow), brand kit (`<brand>-ui-skills` or `od-<brand>`), bare style name (`glassmorphism`…) — `creative` is the generic fallback |
 | **research** | search/look up/compare/cite, current events, papers | builtin `web_search` (quick) → `firecrawl` leaves (`firecrawl-search/scrape/deep-research`) → `scrapling` (fallback) |
 | **ops/system** | system state, disk, installs, cron, services, backups | `devops` leaves (`docker-management`, `devops/backup-verification`…), `workflow/hermes-backup-workflow`, `hermes-kanban-setup` |
-| **media** | images, video, audio, TTS, documents | `hyperframes`/`media/openmontage-production` (video — environment-gated), `sensenova-image-gen` (images), `media` leaves (audio), `productivity` leaves (docx/pdf/pptx) |
+| **media** | images, video, audio, TTS, documents | `video-ad-production` (Workflow D, `produce_video_ad.py`), `hyperframes`/`media/openmontage-production`/`ad-creative-video` (video), `sensenova-image-gen` (images), `media` leaves (audio), `productivity` leaves (docx/pdf/pptx) |
 | **data** | analysis, market data, notebooks, finance | `data-science` leaves, `llmquant-*` (finance routes here + `llmquant-data` MCP), `note-taking` leaves |
 | **hermes-internal** | config, skills, MCPs, gateway, profiles, cron | `hermes-agent` skill (always first), `subagent-delegation`, `workflow` leaves |
+| **startup-os** | multi-department startup launch, PRD, campaigns, CRM, KPIs | `startup-orchestrator` (Workflow A), `product-validation-prd`, `campaign-execution` (Workflow B), `customer-acquisition-crm` (Workflow C), `startup-operations` |
 
 **Routing discipline:**
 - **Engineering work composes two layers:** `software-engineering` (generic production method: correctness, state, concurrency, security, reliability, ops) + the project-specific skill (schema, routes, business rules). Both load together; the universal skill never overrides project rules. Trivial edits (copy, styling, one-liners) skip the universal skill — its risk tiers govern how much rigor to apply.
@@ -66,7 +67,7 @@ Installed ≠ utilized. Match the request to a server before falling back to she
 | Repo/code location, call graphs | `codegraph` | probe before broad grep in `~/Documents/Projects/` |
 | Postgres/Supabase data, migrations, edge functions | `supabase` | live SQL, deploy_edge_function |
 | Deploys, env vars, deployment status | `vercel` | prefer over manual dashboard work |
-| Web search/scrape/crawl/deep research | `firecrawl` | also the configured `web.search_backend` |
+| Web search/scrape/crawl/deep research | `firecrawl` | rich crawl/scrape; `tinyfish` is the configured `web.search_backend` / `web.extract_backend` |
 | 3D modeling, renders, scene scripting | `blender` | headless renders: NVIDIA offload, never via MCP for long renders |
 | Cisco labs, IOS config, topology | `packet-tracer` | GUI names + CLI abbrevs |
 | Binary/APK/firmware reverse engineering | `rea` | open_binary first |
@@ -77,6 +78,10 @@ Installed ≠ utilized. Match the request to a server before falling back to she
 | Binary/APK/firmware toolchain (Ghidra, jadx, apktool) | `craft-anything` | deep_mode must be on; always close `web-site-open` sessions |
 | Hosted browser automation, authenticated web agents | `tinyfish` | real browser profiles, no local Chromium |
 | Dependency/call graph, PR impact | `codegraph` | replaces the retired graphify route |
+| Design-token & CSS inspection (`designer`/`engineering`/`qa`/`research`) | `sculta` | profile-scoped MCP |
+| Video library search, clips, subtitles, live streams (`research`) | `videodb` | profile-scoped OAuth MCP (117 tools) |
+| Google Flow video ads (`default`) | `flow` | local stdio MCP (`flow-mcp`) |
+| Tripo 3D asset generation (`default`) | `tripo` | plugin MCP (26 tools, uses `TRIPO_API_KEY`) |
 
 Group chat room operations use the `workflow/hermes-group-chat-rooms` skill (storage layer, auth-gated), not an MCP.
 
@@ -106,6 +111,19 @@ Config (`config.yaml`: `delegation.model`) defines the delegate model — never 
 1. `ls ~/Documents/SkillReferences/ECC/agents/ | grep -i <domain>` → pick the matching specialist
 2. Read its `.md`, fold its instructions into a `delegate_task` brief
 3. Verify the result per the Verification table
+
+## ECC skill routes (261-skill external library, ~12% loaded)
+
+Measured top path-confirmed ECC loads: browser-qa 55, production-audit 19, accessibility 17, frontend-patterns 12, codebase-onboarding 9, ui-demo 7, e2e-testing 7, agent-architecture-audit 6. When the request fits a class below, `skill_view` the exact ECC name instead of improvising:
+
+| Request class | Load these ECC skills (exact names) |
+|---|---|
+| UI / accessibility review | `accessibility`, `frontend-a11y`, `frontend-design-direction`, `design-system`, `frontend-patterns`, `make-interfaces-feel-better` |
+| Web / mobile QA, browser verification | `browser-qa`, `e2e-testing`, `ui-demo` |
+| Production-readiness / repo / architecture audit | `production-audit`, `codebase-onboarding`, `workspace-surface-audit`, `agent-architecture-audit` |
+| Quality loops, evals, self-check | `verification-loop`, `agent-eval` |
+
+Avoid the 3 shadowed names (`database-migrations`, `security-review`, `react-performance`): local copies win over the ECC versions. ECC agents (64 `.md` prompts) route through `ecc-bridge`; the full list lives in its SKILL.md. For ECC-wide structure/questions, `ecc-guide`. Do not bulk-import ECC.
 
 ## Verification (per output type — no "done" without it)
 

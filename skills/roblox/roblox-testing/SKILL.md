@@ -71,12 +71,23 @@ return newCurrencyService
 
 ## When your change fails an existing test
 
-A red test is evidence, but it is evidence about two different things. Decide which before editing either side:
+A red test is evidence, but it is evidence about several different things. Decide which before editing either side:
 
+- **Read the first diagnostic, not the count.** A Luau syntax error (an opener line dropped by an edit, one `end` too many) reports once as `SyntaxError` and then again as a pile of `Unknown global 'input'` / `Unknown global 'processed'` type errors that are only fallout from it. Fix the syntax error first — the cascade usually vanishes. Never edit code to satisfy the fallout.
 - **The test is guarding a real invariant you just broke.** Read the assertion and its comment first. A threshold like `brightness >= 1.2` is usually not a style opinion — it is the tombstone of an earlier "the room read as a black void" bug, and lowering it to make your tuning pass re-opens that bug silently. Fix the real conflict instead (move the light rather than dim the room), keeping the invariant intact.
 - **The test encodes a design you deliberately replaced.** Then the assertion is the stale artifact, and the correct move is to flip it to the new contract *inverting the check where the new rule is the opposite of the old one*, with a comment saying why it reversed. A test that still demands "six different button colours" after the design moved to a single accent is not protecting anything — it is enforcing the old look.
+- **The test was written from the bug, so it asserts the broken number.** A bare literal that only falls out of a mis-scaled coefficient (`eq(activityMultiplier(tenLevels), 1.5)` where 1.5 comes from a 0.05 coefficient that should have been 0.10) locks the defect in: the suite goes green whenever the bug is restored and red only when it is fixed. Derive the expectation from the declared authority instead — `1 + 10 * Config.Upgrades.TouchSpeed.effectPerLevel` — so the assertion fails the moment applied math and declared effect disagree.
+- **Check every advertised value against the applied one.** A display string and its coefficient drift apart silently when nothing compares them: the panel read "+15%" while the farm math applied +5%, and no test noticed because no test held the two together. Loop the config and assert `applied == def.effectPerLevel` and that `effectDesc` names that same percentage, for every upgrade, so the promise and the behavior can never separate again.
 
 The failure to avoid is the middle path: loosening a number until it passes, which leaves a test that no longer protects the invariant and no longer documents the design. Either keep the invariant and change the code, or change the assertion and say which design it now enforces.
+
+## Confirm the new test actually ran
+
+A green run with the same check count you had before the edit is a failed test authoring, not a pass.
+
+- Record the runner's total before you add a check (hand-rolled harnesses print it, e.g. `ALL N CHECKS PASSED`) and assert it rose by exactly the number of checks added. A check appended after a `return`, placed inside an unreachable branch, or written into a file the runner does not glob never executes, and the suite stays green either way — the count is the only thing that distinguishes "passing" from "absent".
+- Give each new check a distinctive message string and grep the runner output for it. The count proves registration; the message proves the check you meant is the one that ran.
+- When the check guards a fix, feed the *corrupt or wrong* input the old code would have accepted, not the happy path the new code obviously handles. A check that only exercises valid data passes against both the buggy and the fixed version, so it documents nothing.
 
 ## Jest Lua (recommended framework)
 
