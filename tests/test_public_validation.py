@@ -115,15 +115,8 @@ def test_public_copy_matches_license_and_configurable_routes():
         assert unverified not in app
     assert "Profile-Configured Model Routing" in app
     assert "model.default" in app and "model.provider" in app
-    assert "Repository Skill Catalog" in (ROOT / "legacy" / "index-tailwind.html").read_text(encoding="utf-8")
-    assert "Profile-Configured Model Routing" in (ROOT / "legacy" / "index-tailwind.html").read_text(encoding="utf-8")
     for stale_claim in ("xKiro API", "OpenRouter free", "OmniRoute Gateway", "Paid (last resort)", "LightRAG Fallback", "Mandatory docs & knowledge graph refresh"):
         assert stale_claim not in app
-    legacy_paths = (ROOT / "legacy" / "index.html", ROOT / "legacy" / "index-tailwind.html")
-    for legacy_path in legacy_paths:
-        legacy = legacy_path.read_text(encoding="utf-8")
-        for stale_claim in ("Free Models", "Freebuff", "FreeLLMAPI", "OpenRouter:free", "Paid (last resort)", "DeepSeek V4 Flash", "Token Savings", "35×", "1,233×", "668+", "Token Saver", "free model", "OpenCode", "ECC", "Graphify", "CodeGraph"):
-            assert stale_claim.lower() not in legacy.lower(), f"{legacy_path}: {stale_claim}"
     assert "model choice follows your Hermes profile" in integrations
     assert "GLM 5.2" not in integrations
     assert "connect.composio.dev/mcp" not in integrations

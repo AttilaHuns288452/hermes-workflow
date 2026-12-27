@@ -2,19 +2,19 @@
 
 # 🧞 Hermes Workflow
 
-**A portable skill ecosystem + routing brain for [Hermes Agent](https://hermes-agent.nousresearch.com) — 1,620 repository skills, one decision layer, a portable Startup OS layer, and config-driven model routing.**
+**A clean, portable copy of my [Hermes Agent](https://hermes-agent.nousresearch.com) workflow: 325 active skills across 43 categories, `/decide` routing, Startup OS layer, and config-driven model routing.**
 
 This repository is licensed under **CC BY-NC 4.0**. It is a public reference and skill collection, not a bundled model provider or a guaranteed runtime environment.
 
 > **Live-state rule:** this public repository is a template and documentation surface. Your installed Hermes profile is authoritative for enabled skills, MCP servers, models, credentials, and subagent availability. Inspect it with `hermes config check`, `hermes config path`, `hermes config env-path`, `hermes mcp list`, and `hermes skills list`.
 
 [![License](https://img.shields.io/badge/license-CC%20BY--NC%204.0-0b0f1c?style=flat&labelColor=0b0f1c&color=7aa9f7)](LICENSE)
-[![Skills](https://img.shields.io/badge/skills-1620-4a8cf4?style=flat&labelColor=0b0f1c)](#-skill-catalog)
+[![Skills](https://img.shields.io/badge/skills-325-4a8cf4?style=flat&labelColor=0b0f1c)](#-skill-catalog)
 [![Routing](https://img.shields.io/badge/router-%2Fdecide-3ddc84?style=flat&labelColor=0b0f1c)](META_PROMPT.md)
 [![Site](https://img.shields.io/badge/docs-live-9b7cf7?style=flat&labelColor=0b0f1c)](https://attilahuns288452.github.io/hermes-workflow/)
 [![Built with](https://img.shields.io/badge/built%20with-Hermes%20Agent-6bc5e8?style=flat&labelColor=0b0f1c)](https://hermes-agent.nousresearch.com)
 
-**What is this?** A portable skill library for Hermes Agent: point Hermes at it, and your agent can discover 1,620 repository skills routed through a decision layer (`/decide`). Actual availability depends on your active profile and installed tools.
+**What is this?** A clean, portable copy of my live Hermes Agent workflow: point Hermes at `skills/` to discover 325 active skills routed through `/decide`. Actual availability depends on your active profile and installed tools.
 
 **Why?** Skills without routing rot. This repo pairs skills with guidance for deciding *when* they fit. Indexed discovery can reduce unnecessary file reads when the relevant index and MCP are available.
 
@@ -27,7 +27,7 @@ This repository is licensed under **CC BY-NC 4.0**. It is a public reference and
 | Layer | What it does |
 |-------|--------------|
 | **🧠 `/decide`** | The routing brain: intent → capability class → skill shortlist → availability probe → execution → verification → recovery. See [`META_PROMPT.md`](META_PROMPT.md). |
-| **📚 Skills** | 1,620 repository `SKILL.md` files across engineering, design, finance, media, research, DevOps, and security. Availability still depends on the installed profile. |
+| **📚 Skills** | 325 repository `SKILL.md` files across 43 categories (engineering, design, finance, media, research, DevOps, security). Cleanly mirrors the active workflow without unused bloat. |
 | **⚡ Discovery** | Use CodeGraph for indexed project-code discovery and LightRAG for skill/reference lookup when those services are available; neither is assumed to be enabled everywhere. |
 | **🛡️ Guardrail** | 6 immutable rules — file protection, secrets safety, injection immunity, system integrity, re-anchoring, safe fallback. |
 | **🤝 Delegation** | Subagent orchestration patterns with mandatory read-back verification. |
@@ -72,7 +72,7 @@ User request
               │                       │
       ┌───────▼───────┐      ┌────────▼────────┐
       │ Skills        │      │ MCPs / Tools    │
-      │ 1,620 files    │      │ optional tools  │
+      │ 325 files      │      │ optional tools  │
       │ cataloged in  │      │ configured per  │
       │ this repo     │      │ active profile  │
       └───────┬───────┘      └────────┬────────┘
@@ -122,43 +122,31 @@ Everything lives under [`team/`](team/):
 - `skills/autonomous-ai-agents/hermes-multiagent-team/` — how to build and verify the org.
 - `skills/autonomous-ai-agents/team-alignment-traceability/` — the cross-functional owner / dependency / acceptance-criteria contract.
 
-## 2026-10 Four-Repository Integration
-
-The live Hermes integration added eight curated capabilities from four upstream repositories without installing competing runtimes or bulk-importing reference material:
-
-- UI/UX Pro Max structured design search and data.
-- Statistical analysis, ML leakage prevention, property-based testing, code-model evaluation, SHAP, and TransformerLens guidance from Vibe-Skills.
-- Safe legacy-code change workflow from Agent Rules Books.
-- Task Observer review methods merged into the existing Hermes maintenance loop.
-
-All imported specialist skills were adapted for Hermes, corrected against upstream/API evidence, provenance-tagged, and validated. The full study and dispositions are in [`legacy/docs-four-repo-integration.md`](legacy/docs-four-repo-integration.md), with source pins in [`legacy/four-repo-integration-manifest.json`](legacy/four-repo-integration-manifest.json).
-
 ## 📦 Skill Catalog
 
-The repository contains 1,620 skills. Use [`SKILLS_CATALOG.md`](SKILLS_CATALOG.md) for the maintained catalog and the [live site](https://attilahuns288452.github.io/hermes-workflow/) for the curated visual showcase; neither replaces the repository tree.
+The repository contains 325 skills across 43 categories, matching the active local workflow (private personal coaching skills excluded). Use [`SKILLS_CATALOG.md`](SKILLS_CATALOG.md) for the generated index and the [live site](https://attilahuns288452.github.io/hermes-workflow/) for the visual showcase.
 
 | Area | Examples |
 |------|----------|
-| `external/` | Vendored upstream skill collections |
-| `opendesign/` | OpenDesign design-system skills |
 | `software-development/`, `development/` | Engineering, testing, debugging, and setup workflows |
-| `creative/`, `media/` | Design, creative coding, and media workflows |
-| `workflow/`, `productivity/` | Routing, task workflows, and integrations |
-| `llmquant-*` | Finance, markets, and quantitative-research topics |
+| `creative/`, `media/`, `remotion/` | Design, creative coding, video, and motion workflows |
+| `workflow/`, `orchestration/`, `ops/` | Routing, task orchestration, startup ops, and maintenance |
+| `research/`, `marketing/`, `sales/` | Validation, PRDs, campaigns, and CRM workflows |
+| `finance/`, `trading/`, `data-science/` | Markets, valuation, and quantitative analysis |
+| `security-reverse/`, `devops/` | Security audits, deployment, and backups |
 
 <details>
 <summary><strong>How skills are organized</strong></summary>
 
 ```text
 skills/
-├── workflow/            # routing, orchestration, token-saver
-├── software-development/# code review, TDD, setup, debugging
-├── opendesign/          # od-* design systems (66 brands)
-├── external/            # vendored upstream collections
-│   ├── claude-seo/      # SEO suite
-│   └── superpowers/     # debugging, planning skills
-├── autonomous-ai-agents/# hermes-agent skill + agent CLI ops
-└── ...                  # see SKILLS_CATALOG.md for the current inventory
+├── workflow/            # routing, orchestration, startup-orchestrator
+├── software-development/# code review, TDD, debugging, security-review
+├── research/            # product-validation-prd, deep research
+├── marketing/, sales/   # campaign-execution, customer-acquisition-crm
+├── media/, creative/    # video-ad-production, design, motion
+├── ops/                 # startup-operations, runbooks
+└── ...                  # 43 categories total (see SKILLS_CATALOG.md)
 ```
 
 The catalog is a repository inventory, not an installed-profile inventory. Run the repository validators after skill-tree changes.
@@ -310,7 +298,7 @@ See [`startup-os/README.md`](startup-os/README.md) to deploy it locally.
 
 ```text
 hermes-workflow/
-├── skills/                  # 1,620 SKILL.md files (the main event)
+├── skills/                  # 325 active SKILL.md files across 43 categories
 ├── startup-os/              # portable Startup OS tools, schemas, workflows, templates
 ├── src/                     # website source (React + Vite)
 ├── docs/                    # built site for GitHub Pages (generated; do not hand-edit)
@@ -318,8 +306,6 @@ hermes-workflow/
 ├── team/                    # team charter, SOUL and 12 active specialist role contracts
 ├── tests/                   # repo validation tests
 ├── public/                  # site static assets
-├── assets/                  # build assets
-├── legacy/                  # retired layouts and obsolete scripts, kept for reference
 ├── config.yaml.template     # sanitized 1.1.x config (placeholders only)
 ├── .env.example             # placeholder-only environment reference
 ├── OPERATIONS.md            # measurement: benchmark, failure ledger, MCP trap
@@ -339,7 +325,7 @@ names; `OPERATIONS.md` explains what changed and why.
 
 - [x] `/decide` routing brain with probe-before-use enforcement
 - [x] Indexed code and skill/reference discovery guidance, conditional on available integrations
-- [x] 1,620-skill catalog; duplicate-name checks report possible vendor/curated overlaps
+- [x] 325-skill catalog cleanly mirrored from the live workflow (43 categories)
 - [x] Live docs site (React + Vite → GitHub Pages)
 - [x] Skill drift detection (`scripts/repo_drift.py`; weekly audit runs it)
 - [ ] Catalog regeneration in CI on skill-tree changes (counts are checked by `repo_drift.py`; the 174-card site showcase is still hand-curated)

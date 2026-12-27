@@ -70,9 +70,9 @@ def advertised_counts(repo_root: pathlib.Path) -> list[tuple[str, int]]:
         if not p.exists():
             continue
         text = p.read_text(errors="replace")
-        nums = re.findall(r"\b(1[,.][0-9]{3}|[0-9]{4})\b\s*(?:SKILL\.md|skills)", text, re.I)
+        nums = re.findall(r"\b(\d{1,3}(?:,\d{3})+|\d{3,4})\b\s*(?:repository\s+)?(?:SKILL\.md|skills)", text, re.I)
         if not nums:
-            nums = re.findall(r"skills[- ]([0-9]{4})", text, re.I)
+            nums = re.findall(r"skills[- ](\d{3,4})", text, re.I)
         if nums:
             found.append((rel, int(nums[0].replace(",", "").replace(".", ""))))
     return found

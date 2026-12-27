@@ -129,7 +129,7 @@ def check_documented_count(errors: list[str]) -> None:
         if not path.exists():
             continue
         text = path.read_text(encoding="utf-8", errors="replace")
-        numbers = [int(x.replace(",", "")) for x in re.findall(r"\b(\d{1,3}(?:,\d{3})+)\s+skills?\b", text, re.I)]
+        numbers = [int(x.replace(",", "")) for x in re.findall(r"\b(\d{1,3}(?:,\d{3})+|\d{3,4})\s+(?:repository\s+)?skills?\b", text, re.I)]
         for number in set(numbers):
             if number != skill_count:
                 errors.append(f"{rel}: documented skill count {number} != actual {skill_count}")

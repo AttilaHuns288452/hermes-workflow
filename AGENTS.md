@@ -26,10 +26,9 @@ python3 scripts/sync_repo_skills.py
 ```
 
 ## Layout
-- `skills/`: portable `SKILL.md` library (`1,620` repository skills)
+- `skills/`: portable `SKILL.md` library (`325` active repository skills across `43` categories)
 - `startup-os/`: portable CRM, Ops/KPI/Telemetry CLI, Video Ad engine, SQL schemas, Workflows A to D, and project templates
 - `team/`: multi-agent organizational charter (`CHARTER.md`) and role `SOUL.md` contracts
 - `scripts/`: validators, drift checker, skill sync, backup/restore, ops measurement, and `qa_screenshot.py`
 - `src/` -> `docs/`: Vite + React showcase site served via GitHub Pages
-- `legacy/`: archived historical docs, prototypes, and retired Windows/lending scripts
 - `tests/`: pytest validation suite

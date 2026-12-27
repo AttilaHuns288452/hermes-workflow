@@ -2,6 +2,20 @@
 
 Dated entries, newest first. Convention: `date — headline`, then bullets grouped by what changed and why.
 
+## 2026-12-27 — De-bloat to clean live-matched copy
+
+- **Removed dead root & legacy clutter:** deleted `assets/` (10 stale Vite bundles), `legacy/`
+  (12 archived reports, prototypes, and retired Windows/lending scripts), duplicate root
+  `favicon.svg`/`icons.svg`, redirect stubs (`dashboard.html`, `index-tailwind.html`), and
+  `.nojekyll`.
+- **Pruned `skills/` to live-matched copy:** `1,620` skills (`733` top-level dirs, `10,794` files,
+  `217.40 MB`) -> **`325` active skills (`43` categories, `2,942` files, `52.79 MB`)**, removing
+  unused third-party bloat (`video-shotcraft`, `last30days`, `music-to-video`, `embedded-captions`,
+  `opendesign`, repo-only `external/`, and orphaned flat directories).
+- **Updated validators & docs:** `scripts/repo_drift.py` and `scripts/validate_repo.py` now handle
+  3-digit skill counts cleanly; regenerated `SKILLS_CATALOG.md` directly from the remaining tree;
+  updated `README.md`, `AGENTS.md`, and `tests/test_public_validation.py`.
+
 ## 2026-12-27 — Hermes 1.1.x update, Startup OS layer, privacy cleanup, and gate fixes
 
 - **Skills: 1,616 -> 1,620.** Refreshed 27 stale shared skills and genuine supporting files from the
