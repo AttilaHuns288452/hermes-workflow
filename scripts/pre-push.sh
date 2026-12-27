@@ -17,6 +17,11 @@ if [ -z "$PY" ]; then
   done
 fi
 if [ -z "$PY" ]; then
+  if [ -x "$HOME/.hermes/hermes-agent/venv/bin/python3" ] && "$HOME/.hermes/hermes-agent/venv/bin/python3" -c 'import pytest' >/dev/null 2>&1; then
+    PY="$HOME/.hermes/hermes-agent/venv/bin/python3"
+  fi
+fi
+if [ -z "$PY" ]; then
   for cand in "$HOME"/.hermes/installs/*/environments/*/venv/bin/python3; do
     if [ -x "$cand" ] && "$cand" -c 'import pytest' >/dev/null 2>&1; then
       PY="$cand"; break

@@ -30,6 +30,8 @@ def parse_args() -> argparse.Namespace:
                         help="live skills root (default: ~/.hermes/skills)")
     parser.add_argument("--repo-root", type=pathlib.Path, default=REPO,
                         help="published repository root (default: script parent)")
+    parser.add_argument("--all", action="store_true",
+                        help="print all stale, unpublished, and ref drift entries")
     return parser.parse_args()
 
 
@@ -76,6 +78,23 @@ def advertised_counts(repo_root: pathlib.Path) -> list[tuple[str, int]]:
     return found
 
 
+def _supporting_files(skill_dir: pathlib.Path) -> set[pathlib.Path]:
+    """Return supporting files inside skill_dir, excluding nested child skills."""
+    child_skill_dirs = [
+        p.parent
+        for p in skill_dir.rglob("SKILL.md")
+        if p.parent != skill_dir and not is_archived(p)
+    ]
+    out: set[pathlib.Path] = set()
+    for p in skill_dir.rglob("*"):
+        if not p.is_file() or is_archived(p):
+            continue
+        if any(p == cd or cd in p.parents for cd in child_skill_dirs):
+            continue
+        out.add(p.relative_to(skill_dir))
+    return out
+
+
 def _same_bytes(a: pathlib.Path, b: pathlib.Path) -> bool:
     """Byte comparison that ignores line-ending style.
 
@@ -115,23 +134,24 @@ def main() -> int:
     actual_files = len(repo_paths)
     print(f"repo SKILL.md files: {actual_files} | unique names: {len(repo)} | live: {len(live)} | shared: {len(set(repo) & set(live))}")
     print(f"stale (path content differs): {len(stale_paths)} | unpublished local: {len(local_only)} | library-only: {len(repo_only)}")
-    for rel in stale_paths[:5]:
+    limit = None if args.all else 5
+    for rel in stale_paths[:limit]:
         print(f"  stale: {rel}")
-    for n in local_only[:5]:
+    for n in local_only[:limit]:
         print(f"  unpublished: {n}")
 
     # SKILL.md-only comparison misses reference files: a skill whose body is in sync
     # can still be missing a dozen references/ files locally published (found 2026-11-16
     # on productivity/supabase - 2 refs in the repo vs 13 live). Compare every tracked
-    # file under each shared skill dir, and report additions/changes/deletions.
+    # file under each shared skill dir, excluding nested child skill dirs.
     ref_drift: list[str] = []
     for rel in sorted(shared_paths):
         repo_dir = repo_paths[rel].parent
         live_dir = live_paths[rel].parent
         if not live_dir.is_dir():
             continue
-        repo_files = {p.relative_to(repo_dir) for p in repo_dir.rglob("*") if p.is_file()}
-        live_files = {p.relative_to(live_dir) for p in live_dir.rglob("*") if p.is_file()}
+        repo_files = _supporting_files(repo_dir)
+        live_files = _supporting_files(live_dir)
         for f in sorted(live_files - repo_files):
             ref_drift.append(f"{rel.rsplit('/', 1)[0]}/{f} (missing)")
         for f in sorted(repo_files & live_files):
@@ -141,7 +161,7 @@ def main() -> int:
                 ref_drift.append(f"{rel.rsplit('/', 1)[0]}/{f} (differs)")
     if ref_drift:
         print(f"supporting files out of sync: {len(ref_drift)}")
-        for x in ref_drift[:5]:
+        for x in ref_drift[:limit]:
             print(f"  ref: {x}")
 
     bad_counts = [(repo_root / f, n) for f, n in advertised_counts(repo_root) if n != actual_files]

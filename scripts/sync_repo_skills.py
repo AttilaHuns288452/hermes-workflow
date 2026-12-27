@@ -24,7 +24,7 @@ CHECK = REPO / "scripts" / "repo_drift.py"
 
 
 def drift() -> tuple[int, list[str]]:
-    p = subprocess.run([sys.executable, str(CHECK)], capture_output=True, text=True)
+    p = subprocess.run([sys.executable, str(CHECK), "--all"], capture_output=True, text=True)
     out = p.stdout + p.stderr
     paths = []
     for line in out.splitlines():

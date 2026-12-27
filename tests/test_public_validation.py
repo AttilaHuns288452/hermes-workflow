@@ -231,7 +231,7 @@ def test_drift_checker_accepts_matching_fixture(tmp_path, capsys, monkeypatch):
     (repo / "SKILLS_CATALOG.md").write_text("", encoding="utf-8")
     (repo / "INTEGRATION.md").write_text("", encoding="utf-8")
     monkeypatch.setattr(repo_drift, "parse_args", lambda: type("Args", (), {
-        "repo_root": repo, "live_root": live
+        "repo_root": repo, "live_root": live, "all": False
     })())
     assert repo_drift.main() == 0
     assert "OK: repo matches the live tree" in capsys.readouterr().out
@@ -249,7 +249,7 @@ def test_drift_checker_reports_missing_live_root(tmp_path, capsys, monkeypatch):
     (repo / "SKILLS_CATALOG.md").write_text("", encoding="utf-8")
     (repo / "INTEGRATION.md").write_text("", encoding="utf-8")
     monkeypatch.setattr(repo_drift, "parse_args", lambda: type("Args", (), {
-        "repo_root": repo, "live_root": tmp_path / "missing"
+        "repo_root": repo, "live_root": tmp_path / "missing", "all": False
     })())
     assert repo_drift.main() == 2
     assert "LIVE ROOT MISSING" in capsys.readouterr().out
@@ -283,7 +283,7 @@ def test_drift_checker_flags_unpublished_reference_file(tmp_path, capsys, monkey
     # under it, so the fixture's live/skills must be what gets passed (same shape as
     # the real ~/.hermes/skills, where repo is <root>/skills and live is <root>).
     monkeypatch.setattr(repo_drift, "parse_args", lambda: type("Args", (), {
-        "repo_root": repo, "live_root": live / "skills"
+        "repo_root": repo, "live_root": live / "skills", "all": False
     })())
     assert repo_drift.main() == 1
     out = capsys.readouterr().out
@@ -301,7 +301,27 @@ def test_drift_checker_ignores_crlf_only_difference(tmp_path, capsys, monkeypatc
         live_extra={"scripts/a.ps1": b"line1\nline2\n"},
     )
     monkeypatch.setattr(repo_drift, "parse_args", lambda: type("Args", (), {
-        "repo_root": repo, "live_root": live / "skills"
+        "repo_root": repo, "live_root": live / "skills", "all": False
     })())
     assert repo_drift.main() == 0
     assert "OK: repo matches the live tree" in capsys.readouterr().out
+
+
+def test_drift_checker_ignores_nested_child_skills(tmp_path, capsys, monkeypatch):
+    """Nested child skill directories are separate skills, not parent ref drift."""
+    from scripts import repo_drift
+
+    repo, live = _drift_fixture(
+        tmp_path,
+        live_extra={
+            "child-skill/SKILL.md": b"---\nname: child-skill\ndescription: Nested child\n---\n",
+            "child-skill/schema.md": b"child schema\n",
+        },
+    )
+    monkeypatch.setattr(repo_drift, "parse_args", lambda: type("Args", (), {
+        "repo_root": repo, "live_root": live / "skills", "all": False
+    })())
+    assert repo_drift.main() == 0
+    out = capsys.readouterr().out
+    assert "supporting files out of sync" not in out
+    assert "child-skill" in out or "unpublished local: 1" in out
