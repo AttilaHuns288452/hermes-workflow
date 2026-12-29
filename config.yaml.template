@@ -39,6 +39,11 @@ providers:
     base_url: http://localhost:11434/v1
     default_model: YOUR_LOCAL_OLLAMA_MODEL
     discover_models: true
+  # Optional local Gen-3 adaptive router (see NEXUS.md):
+  # hermes-nexus:
+  #   base_url: http://127.0.0.1:4180/v1
+  #   default_model: nexus/auto
+  #   discover_models: true
 
 # Tried in order when the primary route fails. Keep only routes you have
 # actually completed a request on; a listed model is not a working model.
@@ -83,6 +88,12 @@ mcp_servers:
     command: ${OPENDESIGN_EXECUTABLE}
     args: ["${OPENDESIGN_DAEMON_CLI}", "mcp"]
     connect_timeout: 60
+  hermes-nexus:
+    # Optional. Local Gen-3 control plane MCP bridge (see NEXUS.md).
+    enabled: false
+    command: hermes-nexus-mcp
+    args: []
+    connect_timeout: 30
 
 # --- PLATFORM TOOLSETS (read before editing) -------------------------------
 # Omit this block to use the install defaults. Once you set a platform list it

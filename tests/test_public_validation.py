@@ -155,7 +155,7 @@ def test_public_copy_matches_license_and_configurable_routes():
     assert "connect.composio.dev/mcp" not in integrations
     assert "60+ design systems" not in integrations
     integration_rows = [line for line in integrations.splitlines() if '"d":' in line]
-    assert len(integration_rows) == 14
+    assert len(integration_rows) == 15
     assert all("Optional" in line or "profile" in line for line in integration_rows)
     assert "## Step 6: Optional Provider" in setup
     assert "## Step 8: Optional Obsidian Vault" in setup
@@ -351,3 +351,18 @@ def test_drift_checker_ignores_nested_child_skills(tmp_path, capsys, monkeypatch
     out = capsys.readouterr().out
     assert "supporting files out of sync" not in out
     assert "child-skill" in out or "unpublished local: 1" in out
+
+
+def test_drift_checker_ignores_pycache_files(tmp_path, capsys, monkeypatch):
+    """Compiled bytecode inside live skill scripts/ must not trigger repo drift."""
+    from scripts import repo_drift
+
+    repo, live = _drift_fixture(
+        tmp_path,
+        live_extra={"scripts/__pycache__/helper.cpython-312.pyc": b"\x00\x01\x02"},
+    )
+    monkeypatch.setattr(repo_drift, "parse_args", lambda: type("Args", (), {
+        "repo_root": repo, "live_root": live / "skills", "all": False
+    })())
+    assert repo_drift.main() == 0
+    assert "OK: repo matches the live tree" in capsys.readouterr().out

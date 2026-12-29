@@ -2,6 +2,12 @@
 
 Dated entries, newest first. Convention: `date — headline`, then bullets grouped by what changed and why.
 
+## 2026-12-30 — Document Gen-3 Hermes Nexus + IDE interop, sync live skills, and ignore pycache in drift checks
+
+- **Gen-3 control plane docs (`NEXUS.md`):** documented the optional loopback-only (`127.0.0.1`) Gen-3 architecture (Qdrant hybrid HNSW+BM25, FastEmbed ONNX CPU reranker/intent router/injection firewall, NATS JetStream event bus, OpenTelemetry + Arize Phoenix 14-day tracing, DuckDB OLAP, Gitleaks + Ruff SAST, MarkItDown ingestion, Promptfoo evals, `bwrap`/OpenSandbox isolation, and provider-agnostic `nexus.yaml` routing) plus lightweight shared-MCP and hook interop for companion IDE agents.
+- **Template, docs, CI, and showcase site:** added disabled optional `hermes-nexus` MCP entry in `config.yaml.template`, referenced `NEXUS.md` across `README.md`, `INTEGRATION.md`, `OPERATIONS.md`, `AGENTS.md`, and `.github/workflows/public-quality.yml`, added the 15th optional integration card (`Hermes Nexus`) in `src/data-integrations.json`, and rebuilt `docs/`.
+- **Drift checker & skill sync:** updated `scripts/repo_drift.py` to ignore `__pycache__/` and `*.pyc` (with regression test in `tests/test_public_validation.py`) and synced clean live changes for `decide/SKILL.md`, `decide/references/routing-tables.md`, and `software-development/software-engineering/SKILL.md`.
+
 ## 2026-12-27: Security hardening and private-project skill removal
 
 - **Removed out-of-repo symlink and 4 private single-project skills:** deleted the `skills/figma`

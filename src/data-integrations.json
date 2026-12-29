@@ -140,5 +140,16 @@
       "Vision + Code"
     ],
     "c": "#6bc5e8"
+  },
+  {
+    "n": "Hermes Nexus",
+    "d": "Optional local-first Gen-3 control plane (Qdrant hybrid search, ONNX reranker, durable DAGs, NATS, Phoenix traces, DuckDB OLAP, Gitleaks/Ruff guardrails) shared via MCP.",
+    "t": [
+      "Control Plane",
+      "Bi-Temporal Memory",
+      "Durable DAGs",
+      "MCP"
+    ],
+    "c": "#3ddc84"
   }
 ]

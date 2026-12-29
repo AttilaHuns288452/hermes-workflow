@@ -1,4 +1,7 @@
 @import "tailwindcss";
+@source not "../skills";
+@source not "../startup-os";
+@source not "../team";
 
 /* Premium font stack: Geist + Geist Mono */
 @theme {

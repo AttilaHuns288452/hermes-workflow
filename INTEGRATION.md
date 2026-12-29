@@ -42,6 +42,7 @@ The template includes examples for CodeGraph, LLMQuant Data, OpenDesign, Firecra
 | External skill libraries | `skills.external_dirs` | You intentionally want to load skills outside this checkout | Confirm the path exists and inspect `hermes skills list` |
 | Obsidian | The relevant Obsidian skill and a user-selected vault | The user requests note storage or the project needs durable context | Read back the created or changed note |
 | Local model endpoint | A configured local provider | The endpoint and selected model are installed and reachable | Probe the configured provider/model pair |
+| Hermes Nexus (Gen-3 control plane) | `mcp_servers.hermes-nexus` (and optional `providers.hermes-nexus`) | You want shared bi-temporal/Qdrant memory, ONNX reranking, durable DAG workflows, NATS events, Phoenix traces, DuckDB OLAP, or Gitleaks/Ruff guardrails across Hermes and companion IDE harnesses (see [`NEXUS.md`](NEXUS.md)) | Check loopback daemon health and run a read-only MCP recall probe |
 
 ## Profiles, environment, and credentials
 

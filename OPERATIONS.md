@@ -119,4 +119,4 @@ That is the same failure shape as the MCP trap: a green light that measures the 
 
 ## 6. What this does not measure
 
-Long-horizon coherence, taste, correctness on ambiguous briefs, and per-tool latency inside a turn. The suite separates cost, latency and verbosity between models; it saturates at 12/12 for every usable one, so it cannot rank reasoning quality. Instrumenting per-tool success and latency means changing the tool executor, not adding a script.
+Long-horizon coherence, taste, correctness on ambiguous briefs, and per-tool latency inside a turn. The suite separates cost, latency and verbosity between models; it saturates at 12/12 for every usable one, so it cannot rank reasoning quality. Instrumenting per-tool success and latency means changing the tool executor (or using an optional plugin/tracing layer such as the Gen-3 control plane documented in [`NEXUS.md`](NEXUS.md) for per-tool latency hooks, OpenTelemetry/Arize Phoenix spans, and DuckDB full-corpus analytics).

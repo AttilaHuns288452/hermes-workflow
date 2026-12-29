@@ -36,7 +36,12 @@ def parse_args() -> argparse.Namespace:
 
 
 def is_archived(path: pathlib.Path) -> bool:
-    return ".archive" in path.parts or "node_modules" in path.parts
+    return (
+        ".archive" in path.parts
+        or "node_modules" in path.parts
+        or "__pycache__" in path.parts
+        or path.suffix == ".pyc"
+    )
 
 
 def collect_by_path(root: pathlib.Path) -> dict[str, pathlib.Path]:

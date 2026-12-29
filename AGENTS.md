@@ -28,6 +28,7 @@ python3 scripts/sync_repo_skills.py
 ## Layout
 - `skills/`: portable `SKILL.md` library (`573` active repository skills across `44` categories)
 - `startup-os/`: portable CRM, Ops/KPI/Telemetry CLI, Video Ad engine, SQL schemas, Workflows A to D, and project templates
+- `NEXUS.md`: optional Gen-3 local-first control plane & cross-harness IDE interop architecture
 - `team/`: multi-agent organizational charter (`CHARTER.md`) and role `SOUL.md` contracts
 - `scripts/`: validators, drift checker, skill sync, backup/restore, ops measurement, and `qa_screenshot.py`
 - `src/` -> `docs/`: Vite + React showcase site served via GitHub Pages

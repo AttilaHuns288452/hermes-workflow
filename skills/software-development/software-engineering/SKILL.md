@@ -43,6 +43,13 @@ UI correctness is never proof the system is production-ready. Compiling + unit t
 19. **Production verification & readiness** — verify the DEPLOYED system: routes, auth, DB connectivity, integrations, storage, critical workflows, monitoring, rollback capability. For substantial systems run the readiness lens: correctness · security · reliability · recovery · observability · operations · performance · data · UX · maintainability. Data portability: controlled export (authorized, complete, auditable). Report only what actually ran: separate VERIFIED from NOT VERIFIED; paths with no device/credential/authority to test stay explicitly unverified — never narrated as passed.
 20. **Incident response** — detect → assess → contain → recover → communicate → investigate → remediate → prevent recurrence. Preserve evidence; know notification paths for high-risk systems.
 
+## Box Tooling Stack
+
+Deferred MCP/plugin tools require `tool_search` -> `tool_describe` -> `tool_call` before claiming a capability is missing:
+- **Code navigation & refactoring:** `codegraph` MCP first in `~/Documents/Projects/`; `omh-lsp` (`lsp_definition`, `lsp_references`, `lsp_rename`, `lsp_diagnostics`) + native post-edit LSP (`pyright`, `typescript-language-server`, `yaml-language-server`).
+- **Isolation & security:** `opensandbox` MCP for sandboxed execution; `hermes-security` (`security_scan_start`) + `ponytail` for security/diff audits.
+- **Database & deploy:** `supabase` MCP (SQL, migrations, edge functions); `vercel` MCP (deploys, env vars, runtime logs/errors).
+
 ## Risk-Based Rigor
 
 | Tier | Examples | Rigor |

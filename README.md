@@ -294,6 +294,15 @@ A portable, credential-free layer for operating a one-founder startup team on He
 
 See [`startup-os/README.md`](startup-os/README.md) to deploy it locally.
 
+## Optional Gen-3 Control Plane (`NEXUS.md`)
+
+For workstations that want external vector search, durable DAG execution, tracing, and deterministic security guardrails beyond standalone skills, [`NEXUS.md`](NEXUS.md) documents an optional loopback-only (`127.0.0.1`) Gen-3 architecture built with:
+
+- **Qdrant** hybrid HNSW+BM25 search + **FastEmbed ONNX CPU** reranking and semantic intent routing (0 GPU VRAM)
+- **NATS JetStream** durable event bus + **OpenTelemetry / Arize Phoenix** tracing (14-day native retention)
+- **DuckDB** read-only OLAP analytics, **MarkItDown** document ingestion, **Gitleaks + Ruff** SAST guardrails, and **Promptfoo** evals
+- Provider-agnostic OpenAI-compatible router (`nexus.yaml`) and shared `hermes-nexus-mcp` bridge for companion IDE agents (such as Antigravity)
+
 ## 🗂️ Project Structure
 
 ```text
@@ -309,6 +318,7 @@ hermes-workflow/
 ├── config.yaml.template     # sanitized 1.1.x config (placeholders only)
 ├── .env.example             # placeholder-only environment reference
 ├── OPERATIONS.md            # measurement: benchmark, failure ledger, MCP trap
+├── NEXUS.md                 # optional Gen-3 control plane & IDE interop architecture
 ├── META_PROMPT.md           # portable, profile-aware session context
 ├── SKILLS_CATALOG.md        # generated skill catalog
 ├── SETUP.md                 # full pipeline setup
